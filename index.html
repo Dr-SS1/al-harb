@@ -288,6 +288,7 @@ button.cta:active{box-shadow:0 3px 0 #B9740A}
 input,textarea{background:#fff;color:var(--ink);border:2px solid rgba(20,33,61,.18)}
 input::placeholder,textarea::placeholder{color:#8B99AE}
 input:focus,textarea:focus{outline:3px solid rgba(252,163,17,.40);border-color:var(--gold)}
+select{font-family:inherit;font-size:16px;width:100%;padding:13px 14px;border-radius:14px;background:#fff;color:var(--ink);border:2px solid rgba(20,33,61,.18)}
 label{color:var(--ink2)}
 .card label{color:var(--ink2)}
 .pill{background:rgba(20,33,61,.06);border:1px solid rgba(20,33,61,.14);color:var(--ink)}
@@ -392,6 +393,7 @@ var API="https://vqcgbbnjrkkliubxvsnl.supabase.co/rest/v1/rpc";
 var KEY="sb_publishable_jjWrSsB9zuc9wE9gSbknrQ_7AAcpoqF";
 var TK="hamya_player_token", OK="hamya_owner_token", TMR="hamya_timer", LASTEV="hamya_lastev", LASTMONEY="hamya_lastmoney";
 var IS_OWNER=false, OWNER_CHECKED=false;
+var TEAMS={open:false,teams:[],players:[]};
 var app=document.getElementById("app");
 var STATE=null, SESSION=null, OWNER=null, BUSY=false;
 var TAB="study", TABKEY="armyTab", BOARD=null, BTAB="all";
@@ -969,6 +971,7 @@ function accountView(p){
       gapLine="<div class='gap'>إنت الأول في "+(weekly?"ترتيب الأسبوع":"الترتيب الكلي")+" دلوقتي.</div>";
     }
   })();
+  if(!IS_OWNER) gapLine="";
   var h="<div class='card'><h3>حسابي</h3>"+
     krow("الاسم",esc(p.name))+
     krow("كود الدعوة","<span style='letter-spacing:2px'>"+esc(STATE.code||"—")+"</span>")+
@@ -995,6 +998,7 @@ function accountView(p){
       "<b>"+(weekly?(r.minutes+" دقيقة هذا الأسبوع"):(r.soldiers+" جندي · "+r.minutes+" د"))+"</b></div>";
   });
   h+="</div>";
+  h+="<div id='teamsBox'></div>";
   h+=notifCard();
   h+="<div class='card'><div class='row'><div><b>تقليل الحركة</b><div class='muted'>لو الحركة كتير عليك</div></div>"+
      "<button class='ghost' style='width:auto;padding:8px 14px;font-size:13px' id='rmBtn'>"+(REDUCED()?"مقفول":"شغال")+"</button></div></div>";
@@ -1124,6 +1128,19 @@ function viewPlayer(){
   else if(TAB==="account") body=accountView(p);
   else body=welcome(p)+attackBanner(p)+hungerCard(p)+duaCard(tm)+timerCard+tasksCard(p)+today+days;
   if(TAB==="account"&&!BOARD){ loadBoard(function(){viewPlayer();}); }
+  if(TAB==="account"){
+    rpc("api_teams",{p_token:read(TK)}).then(function(res){
+      var box=document.getElementById("teamsBox"); if(!box) return;
+      if(!res||res.error||!res.open||!(res.teams||[]).length){ box.innerHTML=""; return; }
+      var tt=res.teams.slice().sort(function(a,b){return (b.minutes||0)-(a.minutes||0);});
+      var hh="<div class='card'><h3>ترتيب الفرق</h3>";
+      tt.forEach(function(tm,i){
+        hh+="<div class='krow'><span>"+(i+1)+". "+esc(tm.name)+"</span><b>"+(tm.minutes||0)+" دقيقة · "+(tm.members||[]).length+" عضو</b></div>";
+      });
+      hh+="</div>";
+      box.innerHTML=hh;
+    }).catch(function(){});
+  }
 
   app.innerHTML="<div class='page'>"+head+body+(TAB==="study"?nightReport(p,s):"")+navBar()+"</div>";
 
@@ -1357,7 +1374,11 @@ function viewOwner(){
   app.innerHTML="<div class='center muted' style='margin:16px'>بيتحمّل...</div>";
   rpc("api_owner_dashboard",{p_owner:ot}).then(function(res){
     if(res.error){store(OK,null);return viewOwnerLogin();}
-    OWNER=res; renderOwner();
+    OWNER=res;
+    rpc("api_owner_teams",{p_owner:ot}).then(function(t){
+      TEAMS=(t&&!t.error)?t:{open:false,teams:[],players:[]};
+      renderOwner();
+    }).catch(function(){TEAMS={open:false,teams:[],players:[]};renderOwner();});
   }).catch(function(){toast("مشكلة في الاتصال","bad");});
 }
 function renderOwner(){
@@ -1403,6 +1424,32 @@ function renderOwner(){
   });
   h+="</div>";
 
+  var TM=TEAMS||{open:false,teams:[],players:[]};
+  h+="<div class='card'><div class='row'><h3 style='margin:0'>الفرق</h3>"+
+    "<button class='"+(TM.open?"dark":"buy")+"' style='width:auto;padding:6px 12px;font-size:12px' id='tOpen'>"+(TM.open?"اقفل الفرق":"افتح الفرق")+"</button></div>"+
+    "<div class='muted' style='font-size:12px;margin:4px 0 8px'>"+(TM.open?"الفرق ظاهرة للاعبين دلوقتي.":"الفرق مخفية — مفيش أي أثر ليها في واجهة اللاعبين.")+"</div>"+
+    "<div class='row'><input id='tName' placeholder='اسم الفريق' style='margin:0'><button class='buy' style='width:auto;padding:13px 14px' id='tNew'>إضافة</button></div>";
+  if(!(TM.teams||[]).length) h+="<p class='muted' style='margin-top:8px'>مفيش فرق لسه.</p>";
+  (TM.teams||[]).forEach(function(tm){
+    var mem=(tm.members||[]).slice().sort(function(a,b){return (b.minutes||0)-(a.minutes||0);});
+    h+="<div style='margin-top:10px;padding:10px;border:1px solid rgba(20,33,61,.14);border-radius:14px'>"+
+      "<div class='row'><b>"+esc(tm.name)+"</b>"+
+      "<button class='ghost' style='width:auto;padding:5px 10px;font-size:12px' data-tdel='"+tm.id+"'>حذف</button></div>"+
+      "<div class='muted' style='font-size:12px'>"+mem.length+" عضو · "+(tm.minutes||0)+" دقيقة · الأسبوع "+(tm.week_minutes||0)+"</div>";
+    if(!mem.length) h+="<div class='muted' style='font-size:12px'>مفيش أعضاء.</div>";
+    mem.forEach(function(m,i){
+      h+="<div class='krow'><span>"+(i+1)+". "+esc(m.name)+"</span>"+
+        "<span style='display:flex;gap:8px;align-items:center'><b style='font-size:13px'>"+(m.minutes||0)+" دقيقة</b>"+
+        "<button class='ghost' style='width:auto;padding:3px 8px;font-size:11px' data-trm='"+m.id+"'>شيل</button></span></div>";
+    });
+    var free=(TM.players||[]).filter(function(p){return !mem.some(function(m){return m.id===p.id;});});
+    if(free.length) h+="<div class='row' style='margin-top:8px'><select data-tsel='"+tm.id+"' style='padding:9px 10px;font-size:14px'>"+
+      free.map(function(p){return "<option value='"+p.id+"'>"+esc(p.name)+"</option>";}).join("")+
+      "</select><button class='buy' style='width:auto;padding:9px 12px;font-size:13px' data-tadd='"+tm.id+"'>ضيف</button></div>";
+    h+="</div>";
+  });
+  h+="</div>";
+
   h+="<div class='card'><h3>الترتيب</h3>";
   if(!ps.length) h+="<p class='muted'>مفيش حد.</p>";
   ps.forEach(function(p,i){
@@ -1436,6 +1483,46 @@ function renderOwner(){
       rpc("api_owner_cancel_code",{p_owner:read(OK),p_code:code}).then(function(res){
         if(res.error) return toast(res.error,"bad");
         toast("اتقفل","ok"); viewOwner();
+      }).catch(function(){toast("مشكلة في الاتصال","bad");});
+    };
+  });
+  var tOpenBtn=document.getElementById("tOpen");
+  if(tOpenBtn) tOpenBtn.onclick=function(){
+    rpc("api_owner_teams_open",{p_owner:read(OK),p_open:!TM.open}).then(function(res){
+      if(res.error) return toast(res.error,"bad");
+      toast(res.open?"الفرق ظاهرة دلوقتي":"الفرق اتقفلت","ok"); viewOwner();
+    }).catch(function(){toast("مشكلة في الاتصال","bad");});
+  };
+  var tNewBtn=document.getElementById("tNew");
+  if(tNewBtn) tNewBtn.onclick=function(){
+    var nm=document.getElementById("tName").value;
+    rpc("api_owner_team_new",{p_owner:read(OK),p_name:nm}).then(function(res){
+      if(res.error) return toast(res.error,"bad");
+      toast("اتعمل","ok"); viewOwner();
+    }).catch(function(){toast("مشكلة في الاتصال","bad");});
+  };
+  Array.prototype.forEach.call(document.querySelectorAll("[data-tdel]"),function(b){
+    b.onclick=function(){
+      if(!confirm("تحذف الفريق ده؟")) return;
+      rpc("api_owner_team_del",{p_owner:read(OK),p_team:b.getAttribute("data-tdel")}).then(function(res){
+        if(res.error) return toast(res.error,"bad"); toast("اتحذف","ok"); viewOwner();
+      }).catch(function(){toast("مشكلة في الاتصال","bad");});
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-tadd]"),function(b){
+    b.onclick=function(){
+      var tid=b.getAttribute("data-tadd");
+      var sel=document.querySelector("[data-tsel='"+tid+"']");
+      if(!sel||!sel.value) return toast("اختار لاعب","bad");
+      rpc("api_owner_team_add",{p_owner:read(OK),p_team:tid,p_player:sel.value}).then(function(res){
+        if(res.error) return toast(res.error,"bad"); toast("اتضاف","ok"); viewOwner();
+      }).catch(function(){toast("مشكلة في الاتصال","bad");});
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-trm]"),function(b){
+    b.onclick=function(){
+      rpc("api_owner_team_remove",{p_owner:read(OK),p_player:b.getAttribute("data-trm")}).then(function(res){
+        if(res.error) return toast(res.error,"bad"); toast("اتشال","ok"); viewOwner();
       }).catch(function(){toast("مشكلة في الاتصال","bad");});
     };
   });
