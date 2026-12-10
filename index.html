@@ -298,6 +298,26 @@ label{color:var(--ink2)}
 .nav button{color:var(--onbg2);background:transparent}
 .nav button.on{background:var(--gold);border-color:var(--gold);color:var(--ink);box-shadow:0 4px 0 #B9740A}
 .welcome{background:var(--paper);border:3px solid var(--gold)}
+/* ===== كارت بدء الجلسة ===== */
+.startcard{position:relative;overflow:hidden;padding:18px 16px 16px;border:2px solid var(--gold);
+  background:linear-gradient(165deg,#FFF9EA 0%,#FFEFC9 48%,#FFE0A0 100%)}
+.startcard:before{content:"";position:absolute;top:-70px;left:-40px;width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.9),rgba(255,255,255,0) 68%);pointer-events:none}
+.startcard:after{content:"";position:absolute;bottom:-50px;right:-30px;width:160px;height:160px;border-radius:50%;
+  background:radial-gradient(circle,rgba(252,163,17,.22),rgba(252,163,17,0) 70%);pointer-events:none}
+.starthero{display:flex;align-items:center;gap:14px;position:relative}
+.dial{width:84px;height:84px;flex:0 0 auto;border-radius:50%;background:#fff;display:grid;place-items:center;
+  border:3px solid var(--gold);box-shadow:0 10px 20px rgba(185,116,10,.28),inset 0 0 0 6px rgba(252,163,17,.12)}
+.dial svg{width:42px;height:42px;color:#B9740A}
+.starttitle{font-size:19px;font-weight:800;color:var(--ink);margin:0 0 4px;line-height:1.3}
+.startsub{font-size:12.5px;color:#7A5A18;line-height:1.55}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 0;position:relative}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#6B4A10;
+  background:rgba(255,255,255,.85);border:1px solid rgba(185,116,10,.32);border-radius:999px;padding:6px 11px}
+.chip svg{width:14px;height:14px;color:#B9740A}
+.startbtn{position:relative;margin-top:13px;font-size:18px;font-weight:800;padding:17px;border-radius:18px;
+  display:flex;align-items:center;justify-content:center;gap:9px}
+.startbtn svg{width:20px;height:20px}
 .wl1{color:var(--ink)}
 .wl2{color:var(--ink2)}
 .taskrow{border-bottom:1px solid rgba(20,33,61,.10)}
@@ -427,6 +447,10 @@ function icon(name,size){
     wall:"<path d='M3 20v-9h4v3h3v-3h4v3h3v-3h4v9H3z' "+c+"/><path d='M3 20h18' "+c+"/>",
     coin:"<circle cx='12' cy='12' r='8' "+c+"/><path d='M12 8v8M9.5 10.5h5M9.5 13.5h5' "+c+"/>",
     clock:"<circle cx='12' cy='12' r='8' "+c+"/><path d='M12 8v4l3 2' "+c+"/>"
+    ,play:"<path d='M9 6l9 6-9 6V6z' "+c+"/>"
+    ,camera:"<rect x='3' y='7' width='18' height='13' rx='3' "+c+"/><circle cx='12' cy='13.5' r='3.6' "+c+"/><path d='M9 7l1.4-2h3.2L15 7' "+c+"/>"
+    ,note:"<path d='M6 3h9l4 4v14H6z' "+c+"/><path d='M15 3v4h4' "+c+"/><path d='M9 12h7M9 16h5' "+c+"/>"
+    ,bolt:"<path d='M13 3L6 13h5l-1 8 7-10h-5l1-8z' "+c+"/>"
   };
   return "<svg width='"+s+"' height='"+s+"' viewBox='0 0 24 24'>"+(g[name]||"")+"</svg>";
 }
@@ -1046,10 +1070,16 @@ function viewPlayer(){
       "<button id='stopBtn'>وقف وسجّل</button>"+longMsg+"</div>";
   } else if(SESSION){ timerCard=sessionForm(); }
   else {
-    timerCard="<div class='card gold'><div class='timerbox'><h3>ابدأ جلسة</h3>"+
-      "<div class='timer' id='tmr'>00:00</div></div>"+
-      "<p class='muted center'>دقيقة = "+st.minute_price+" جنيه · الجلسة بتتحسب بصورة وملاحظات</p>"+
-      "<button id='startBtn' class='cta'>▶ ابدأ</button></div>";
+    timerCard="<div class='card startcard'>"+
+      "<div class='starthero'><div class='dial'>"+icon("clock",42)+"</div>"+
+        "<div><div class='starttitle'>جاهز نذاكر؟</div>"+
+        "<div class='startsub'>العداد مش بيبدأ لوحده — دوس ابدأ وسيب الموبايل بعيد، وهو بيعدّ لوحده.</div></div></div>"+
+      "<div class='chips'>"+
+        "<span class='chip'>"+icon("coin",14)+" الدقيقة "+st.minute_price+" جنيه</span>"+
+        "<span class='chip'>"+icon("camera",14)+" صورة وملاحظات</span>"+
+        "<span class='chip'>"+icon("bolt",14)+" +20% مكافأة</span>"+
+      "</div>"+
+      "<button id='startBtn' class='cta startbtn'>"+icon("play",20)+" ابدأ الجلسة</button></div>";
   }
 
   var items=[["soldier","جندي","+25 دفاع",st.soldier_price],["sword","سيف","+10 دفاع",st.sword_price],
