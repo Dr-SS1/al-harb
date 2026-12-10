@@ -349,6 +349,8 @@ a{color:var(--gold)}
 .dua .dt+.dt{margin-top:2px}
 .dua.after{background:rgba(42,157,143,.10);border-color:rgba(42,157,143,.38)}
 .dua .dl{font-size:11px;color:#5A6B85;margin-bottom:3px;letter-spacing:.3px}
+.gap{font-size:12.5px;font-weight:700;color:#B9740A;background:rgba(252,163,17,.14);
+  border:1px solid rgba(252,163,17,.35);border-radius:12px;padding:7px 10px;margin:6px 0 2px;text-align:center}
 /* ===== تباين الأزرار والأيقونات: كل زر ليه خلفية ونص واضحين في كل حالة ===== */
 button,button.buy{color:#fff}
 button.cta,button.buy:not(.dark){color:var(--ink)}
@@ -948,11 +950,27 @@ function accountView(p){
   var b=BOARD||{board:[],my_rank:null,count:0,week:[],week_rank:null};
   var weekly=(BTAB==="week");
   var list=weekly?(b.week||[]):(b.board||[]);
+  var gapLine="";
+  (function(){
+    var idx=-1,i;
+    for(i=0;i<list.length;i++){ if(list[i].me){ idx=i; break; } }
+    if(idx>0){
+      var above=list[idx-1], me=list[idx];
+      var d=(above.minutes||0)-(me.minutes||0);
+      gapLine="<div class='gap'>فاضل "+(d>0?d:0)+" دقيقة عشان تعدّي "+esc(above.name)+" في "+(weekly?"ترتيب الأسبوع":"الترتيب الكلي")+"</div>";
+    } else if(idx===0 && list.length>1){
+      gapLine="<div class='gap'>إنت الأول في "+(weekly?"ترتيب الأسبوع":"الترتيب الكلي")+" دلوقتي.</div>";
+    }
+  })();
   var h="<div class='card'><h3>حسابي</h3>"+
     krow("الاسم",esc(p.name))+
     krow("كود الدعوة","<span style='letter-spacing:2px'>"+esc(STATE.code||"—")+"</span>")+
-    krow("ترتيبي العام", b.my_rank?("<span style='color:#b45309'>#"+b.my_rank+"</span> من "+b.count):"—")+
-    krow("ترتيبي الأسبوعي", b.week_rank?("<span style='color:#b45309'>#"+b.week_rank+"</span>"):"—")+
+    "</div>"+
+    "<div class='grid2' style='margin:8px 0 4px'>"+
+      "<div class='stat'><b>"+(b.my_rank?"#"+b.my_rank:"—")+"</b><span>ترتيبك الكلي"+(b.count?" من "+b.count:"")+"</span></div>"+
+      "<div class='stat'><b>"+(b.week_rank?"#"+b.week_rank:"—")+"</b><span>ترتيبك الأسبوعي</span></div>"+
+    "</div>"+gapLine+
+    "<div class='card' style='margin-top:8px'>"+
     krow("الجنود",p.soldiers)+
     krow("قوة الدفاع",egp(p.defense))+
     krow("إجمالي المذاكرة",p.total_minutes+" دقيقة")+"</div>";
