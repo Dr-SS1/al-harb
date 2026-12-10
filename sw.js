@@ -1,6 +1,13 @@
-// خدمة الإشعارات — الحرب
+// خدمة الحرب — إشعارات + قابلية التثبيت
+// مفيش كاش خالص: كل طلب بيتم من الشبكة عشان التحديثات توصل على طول
 self.addEventListener('install', function(e){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){ e.waitUntil(self.clients.claim()); });
+
+self.addEventListener('fetch', function(e){
+  if (e.request.method !== 'GET') return;
+  e.respondWith(fetch(e.request));
+});
+
 self.addEventListener('push', function(e){
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch(err) { d = {title:'الحرب', body: e.data ? e.data.text() : ''}; }
@@ -9,6 +16,8 @@ self.addEventListener('push', function(e){
     dir: 'rtl',
     lang: 'ar',
     tag: d.tag || 'hamya',
+    icon: 'icon-192.png',
+    badge: 'favicon-32.png',
     data: { url: d.url || '/' }
   }));
 });
