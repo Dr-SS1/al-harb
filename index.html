@@ -1626,14 +1626,12 @@ function renderOwner(){
     "<div class='muted'>يوم "+o.game_day+" من "+st.days+" · اللعبة "+(st.game_open?"شغالة":"مقفولة")+"</div>";
 
   h+="<div class='card'><h3>الأرقام</h3>"+
-    "<div class='grid3'>"+
-      "<div class='stat'><b>"+(t.players||0)+"</b><span>لاعب</span></div>"+
-      "<div class='stat'><b>"+(t.devices||0)+"</b><span>جهاز</span></div>"+
-      "<div class='stat'><b>"+(t.active_24h||0)+"</b><span>آخر ٢٤ ساعة</span></div>"+
-    "</div><div class='grid3' style='margin-top:8px'>"+
-      "<div class='stat'><b>"+(t.codes_active||0)+"</b><span>كود شغال</span></div>"+
-      "<div class='stat'><b>"+(t.codes_used||0)+"</b><span>كود مستخدم</span></div>"+
-      "<div class='stat'><b>"+(t.running||0)+"</b><span>جلسة مفتوحة</span></div>"+
+    "<div class='grid2'>"+
+      "<div class='stat'><b>"+(t.players||0)+"</b><span>لاعبين</span></div>"+
+      "<div class='stat'><b>"+(t.codes_active||0)+"</b><span>أكواد شغالة</span></div>"+
+    "</div><div class='grid2' style='margin-top:8px'>"+
+      "<div class='stat'><b>"+(t.running||0)+"</b><span>جلسات مفتوحة</span></div>"+
+      "<div class='stat'><b>"+(t.codes_used||0)+"</b><span>أكواد مستخدمة</span></div>"+
     "</div></div>";
 
   h+="<div class='card'><div class='row'><h3>أكواد الدعوة</h3>"+
