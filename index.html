@@ -455,6 +455,17 @@ svg{vertical-align:-2px}
 .logitem svg{color:currentColor}
 
 
+/* ===== تفاصيل اللاعب ===== */
+.sess{border:1px solid rgba(20,33,61,.10);border-radius:14px;padding:10px;margin-top:8px;background:#fff}
+.sess .srow{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.sess .sdt{font-size:12px;color:var(--dim);font-weight:700}
+.sess .snote{margin-top:6px;font-size:13.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.sess .sproof{margin-top:8px}
+.thb{width:66px;height:66px;object-fit:cover;border-radius:12px;border:1px solid var(--line);cursor:zoom-in;display:block}
+.lbx{position:fixed;inset:0;z-index:130;background:rgba(9,12,25,.93);display:flex;align-items:center;justify-content:center;padding:12px}
+.lbx img{max-width:100%;max-height:100%;border-radius:12px}
+.lbx .x{position:absolute;top:14px;left:14px;background:#fff;border:0;border-radius:12px;padding:8px 14px;font-weight:900;font-size:14px}
+.plrow{cursor:pointer}
 </style>
 </head>
 <body>
@@ -1540,11 +1551,73 @@ function viewOwner(){
   rpc("api_owner_dashboard",{p_owner:ot}).then(function(res){
     if(res.error){store(OK,null);return viewOwnerLogin();}
     OWNER=res;
-    rpc("api_owner_teams",{p_owner:ot}).then(function(t){
-      TEAMS=(t&&!t.error)?t:{open:false,teams:[],players:[]};
-      renderOwner();
-    }).catch(function(){TEAMS={open:false,teams:[],players:[]};renderOwner();});
+    rpc("api_owner_session_counts",{p_owner:ot}).then(function(c){
+      SCOUNT={}; (c&&c.length?c:[]).forEach(function(r){ SCOUNT[r.player_id]=Number(r.n)||0; });
+      rpc("api_owner_teams",{p_owner:ot}).then(function(t){
+        TEAMS=(t&&!t.error)?t:{open:false,teams:[],players:[]};
+        renderOwner();
+      }).catch(function(){TEAMS={open:false,teams:[],players:[]};renderOwner();});
+    }).catch(function(){
+      rpc("api_owner_teams",{p_owner:ot}).then(function(t){
+        TEAMS=(t&&!t.error)?t:{open:false,teams:[],players:[]};
+        renderOwner();
+      }).catch(function(){TEAMS={open:false,teams:[],players:[]};renderOwner();});
+    });
   }).catch(function(){toast("مشكلة في الاتصال","bad");});
+}
+var SCOUNT={};
+function fmtDT(v){
+  if(!v) return "—";
+  var d=new Date(v); if(isNaN(d.getTime())) return "—";
+  var p2=function(n){return (n<10?"0":"")+n;};
+  return p2(d.getDate())+"/"+p2(d.getMonth()+1)+" · "+p2(d.getHours())+":"+p2(d.getMinutes());
+}
+function openProof(src){
+  var w=document.createElement("div"); w.className="lbx";
+  w.innerHTML="<button class='x'>إغلاق</button><img src='"+src+"' alt=''>";
+  w.onclick=function(e){ if(e.target===w||e.target.className==="x") w.remove(); };
+  document.body.appendChild(w);
+}
+function viewOwnerPlayer(id){
+  var ot=read(OK); if(!ot) return viewOwnerLogin();
+  app.innerHTML="<div class='center muted' style='margin:16px'>بيتحمّل...</div>";
+  rpc("api_owner_player",{p_owner:ot,p_player:id}).then(function(res){
+    if(res.error){ toast(res.error,"bad"); return viewOwner(); }
+    var p=res.player, ss=res.sessions||[];
+    var h="<div class='row' style='margin-bottom:8px'><h1>"+esc(p.name)+"</h1>"+
+      "<button class='ghost' style='width:auto;padding:8px 12px;font-size:13px' id='pback'>رجوع</button></div>";
+    h+="<div class='card'><div class='grid3'>"+
+      "<div class='stat'><b>"+res.count+"</b><span>جلسة</span></div>"+
+      "<div class='stat'><b>"+(p.total_minutes||0)+"</b><span>دقيقة</span></div>"+
+      "<div class='stat'><b>"+(p.streak_days||0)+"</b><span>ستريك</span></div>"+
+      "</div><div class='grid3' style='margin-top:8px'>"+
+      "<div class='stat'><b>"+(p.soldiers||0)+"</b><span>جندي</span></div>"+
+      "<div class='stat'><b>"+egp(p.money||0)+"</b><span>جنيه</span></div>"+
+      "<div class='stat'><b>"+p.day_no+"</b><span>يوم</span></div>"+
+      "</div><div class='muted' style='margin-top:8px;font-size:12px'>الكود "+esc(p.code||"—")+
+      " · فتح "+(p.joined_at?ago(p.joined_at):"—")+" · آخر نشاط "+ago(p.last_seen)+
+      " · آخر مذاكرة "+(p.last_study_date||"—")+"</div></div>";
+    h+="<div class='card'><h3>الجلسات</h3>";
+    if(!ss.length) h+="<p class='muted'>مفيش جلسات لسه.</p>";
+    ss.forEach(function(s){
+      var badges="";
+      if(s.forgot) badges+="<span class='pill warn'>جلسة منسية</span> ";
+      if(s.long) badges+="<span class='pill ok'>جلسة طويلة</span> ";
+      if(!s.ended_at) badges+="<span class='pill warn'>مفتوحة</span> ";
+      h+="<div class='sess'><div class='srow'><span class='sdt'>"+fmtDT(s.started_at)+
+        (s.ended_at?(" ← "+fmtDT(s.ended_at)):"")+"</span><span class='sdt'>يوم "+s.day_no+"</span></div>"+
+        "<div class='srow' style='margin-top:4px'><b>"+(s.minutes||0)+" دقيقة · "+egp(s.money||0)+" جنيه</b><span>"+badges+"</span></div>"+
+        (s.notes?("<div class='snote'>"+esc(s.notes)+"</div>"):"<div class='muted' style='font-size:12px;margin-top:4px'>مفيش ملاحظات.</div>")+
+        (s.proof?("<div class='sproof'><img class='thb' src='"+s.proof+"' alt='صورة الجلسة'></div>"):"")+
+        "</div>";
+    });
+    h+="</div>";
+    app.innerHTML=h+navBar(); bindNav();
+    document.getElementById("pback").onclick=function(){ viewOwner(); };
+    Array.prototype.forEach.call(document.querySelectorAll(".thb"),function(im){
+      im.onclick=function(){ openProof(im.getAttribute("src")); };
+    });
+  }).catch(function(){ toast("مشكلة في الاتصال","bad"); });
 }
 function renderOwner(){
   var o=OWNER,st=o.settings,ps=o.players||[],t=o.totals||{};
@@ -1580,12 +1653,14 @@ function renderOwner(){
   h+="<div class='card'><h3>اللاعبين</h3>";
   if(!ps.length) h+="<p class='muted'>مفيش حد دخل.</p>";
   ps.forEach(function(p){
-    h+="<div style='padding:9px 0;border-bottom:1px solid rgba(0,0,0,.06)'>"+
+    var sc=SCOUNT[p.id]||0;
+    h+="<div class='plrow' data-pl='"+p.id+"' style='padding:9px 0;border-bottom:1px solid rgba(0,0,0,.06)'>"+
       "<div class='row'><div><b>"+esc(p.name)+"</b> "+
       "<span class='muted' style='letter-spacing:1px;font-size:12px'>"+esc(p.code||"")+"</span></div>"+
       "<span class='muted'>"+p.soldiers+" جندي · دفاع "+egp(p.defense)+"</span></div>"+
       "<div class='muted' style='font-size:12px'>فتح "+(p.joined_at?ago(p.joined_at):"—")+
-      " · آخر ظهور "+ago(p.last_seen)+" · "+(p.devices||0)+" جهاز · النهاردة "+p.today_minutes+" دقيقة</div></div>";
+      " · آخر ظهور "+ago(p.last_seen)+" · "+(p.devices||0)+" جهاز · النهاردة "+p.today_minutes+" دقيقة</div>"+
+      "<div class='muted' style='font-size:12px;color:var(--gold);font-weight:800'>"+sc+" جلسة · اضغط تشوف التفاصيل</div></div>";
   });
   h+="</div>";
 
@@ -1634,6 +1709,9 @@ function renderOwner(){
 
   app.innerHTML=h+navBar();
   bindNav();
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pl]"),function(el){
+    el.onclick=function(){ viewOwnerPlayer(el.getAttribute("data-pl")); };
+  });
   document.getElementById("oout").onclick=function(){store(OK,null);TAB="study";store(TABKEY,"study");viewPlayer();};
   document.getElementById("newCode").onclick=function(){
     rpc("api_owner_new_code",{p_owner:read(OK),p_note:""}).then(function(res){
