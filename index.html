@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffd98a">
+<meta name="theme-color" content="#14213D">
 <title>الحرب — لعبة الجيش الدراسي</title>
 <style>
 :root{
@@ -257,6 +257,115 @@ body.rm .bump,body.rm .conf,body.rm .celebrate .box,body.rm .atkdot{animation:no
 @media (max-width:560px){.bgcloud{filter:blur(6px)}.bgcastle{opacity:.3}}
 body.rm .bgcloud,body.rm .bgdust span,body.rm .bgbird{animation:none!important}
 @media (prefers-reduced-motion:reduce){.bgcloud,.bgdust span,.bgbird{animation:none!important}}
+
+/* ===== الباليت الجديدة: #14213D أساس · #FCA311 ذهبي كلسمة · #E5E5E5 كروت · #C1121F تحذير · #2A9D8F أكل ونجاح ===== */
+:root{
+  --bg:#14213D; --bg2:#1B2B4D; --paper:#E5E5E5; --paper2:#F2F2F2;
+  --ink:#14213D; --ink2:#5A6B85; --onbg:#E5E5E5; --onbg2:#9FB0C9;
+  --gold:#FCA311; --gold2:#FFC24D; --teal:#2A9D8F; --red:#C1121F;
+  --line:rgba(229,229,229,.18);
+}
+body{background:var(--bg);color:var(--onbg)}
+#bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,33,61,.88),rgba(20,33,61,.95))}
+.muted{color:var(--onbg2)}
+h1,h2,h3{color:#fff}
+.card{background:var(--paper);border:2px solid rgba(20,33,61,.10);color:var(--ink);box-shadow:0 12px 28px rgba(0,0,0,.38)}
+.card h1,.card h2,.card h3{color:var(--ink)}
+.card .muted{color:var(--ink2)}
+.card.gold{background:var(--paper2);border-color:var(--gold)}
+.stat{background:rgba(20,33,61,.06);border:1px solid rgba(20,33,61,.12)}
+.stat b{color:var(--ink)}
+.stat span{color:var(--ink2)}
+button{background:var(--teal);color:#fff;box-shadow:0 6px 0 #1B6F66,0 12px 24px rgba(0,0,0,.32)}
+button:active{box-shadow:0 3px 0 #1B6F66}
+button.ghost{background:transparent;color:var(--onbg);border:1px solid var(--line);box-shadow:none}
+button.dark{background:var(--bg2);color:var(--onbg);border:1px solid var(--line);box-shadow:none}
+.card button.ghost{color:var(--ink);border-color:rgba(20,33,61,.22)}
+.card button.dark{background:var(--bg);color:var(--onbg);border-color:rgba(20,33,61,.15)}
+button.cta{background:linear-gradient(180deg,var(--gold2),var(--gold));color:var(--ink);box-shadow:0 6px 0 #B9740A,0 12px 24px rgba(0,0,0,.35)}
+button.cta:active{box-shadow:0 3px 0 #B9740A}
+input,textarea{background:#fff;color:var(--ink);border:2px solid rgba(20,33,61,.18)}
+input::placeholder,textarea::placeholder{color:#8B99AE}
+input:focus,textarea:focus{outline:3px solid rgba(252,163,17,.40);border-color:var(--gold)}
+label{color:var(--ink2)}
+.card label{color:var(--ink2)}
+.pill{background:rgba(20,33,61,.06);border:1px solid rgba(20,33,61,.14);color:var(--ink)}
+.pill.warn{background:rgba(193,18,31,.10);border-color:rgba(193,18,31,.45);color:var(--red)}
+.pill.ok{background:rgba(42,157,143,.12);border-color:rgba(42,157,143,.45);color:#1F7A6F}
+.nav{background:rgba(15,26,49,.97);border-top:2px solid var(--line)}
+.nav button{color:var(--onbg2);background:transparent}
+.nav button.on{background:var(--gold);border-color:var(--gold);color:var(--ink);box-shadow:0 4px 0 #B9740A}
+.welcome{background:var(--paper);border:3px solid var(--gold)}
+.wl1{color:var(--ink)}
+.wl2{color:var(--ink2)}
+.taskrow{border-bottom:1px solid rgba(20,33,61,.10)}
+.taskrow span.done{color:var(--ink2)}
+.chk{background:#fff;border:2px solid rgba(20,33,61,.25);color:var(--ink)}
+.chk.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.del{color:#9AA8BC}
+.krow{border-bottom:1px solid rgba(20,33,61,.10)}
+.krow b{color:var(--ink)}
+.scene{border:3px solid var(--gold);box-shadow:0 16px 36px rgba(0,0,0,.45)}
+.timer{color:var(--gold2);text-shadow:0 0 26px rgba(252,163,17,.35)}
+@keyframes pulse{50%{text-shadow:0 0 40px rgba(252,163,17,.75)}}
+.shopitem{border-bottom:1px solid rgba(20,33,61,.10)}
+.shopitem .ico{background:rgba(20,33,61,.06);border:1px solid rgba(20,33,61,.12)}
+.shopitem .nm .p{color:var(--ink2)}
+.buy{background:var(--gold);color:var(--ink);box-shadow:0 4px 0 #B9740A}
+.logitem{color:#3C4C68;border-bottom:1px solid rgba(20,33,61,.10)}
+.logitem.attack{color:var(--red);font-weight:700}
+.logitem.surprise{color:var(--red);font-weight:800}
+.logitem.warn{color:#A50F1A;font-weight:700}
+.logitem.hunger{color:#B9740A;font-weight:700}
+th,td{border-bottom:1px solid rgba(20,33,61,.12)}
+th{color:var(--ink2)}
+.toast{background:var(--bg2);color:var(--onbg);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.55)}
+.toast.ok{background:#12433C;border-color:var(--teal);color:#BFF0E6}
+.toast.bad{background:#3B0A0F;border-color:var(--red);color:#FFD3D6}
+.bar{background:rgba(20,33,61,.12)}
+.bar>i{background:linear-gradient(90deg,var(--teal),var(--gold))}
+a{color:var(--gold)}
+.badge{background:rgba(252,163,17,.16);border:1px solid rgba(252,163,17,.55);color:#B9740A}
+.card .badge{color:#8A5608}
+.skl{background:linear-gradient(90deg,#22314F 25%,#2C3D5F 37%,#22314F 63%);border:1px solid var(--line)}
+.celebrate .box{background:var(--paper);border:3px solid var(--gold)}
+.celebrate .big{color:var(--ink)}
+.card.atk{border-color:var(--red);background:linear-gradient(180deg,#F7DEE0,#EFC9CC)}
+.atklbl{color:#8F0D17}
+.atkbig{color:var(--red)}
+.atkdot{background:var(--red)}
+.side{color:var(--onbg)}
+.night{background:rgba(8,14,28,.72)}
+.nightcard{background:var(--paper);border:3px solid var(--gold);color:var(--ink)}
+.nightcard h1,.nightcard h2,.nightcard h3{color:var(--ink)}
+.nightcard .muted{color:var(--ink2)}
+.hunger-ok{color:#1F7A6F;font-weight:800}
+.hunger-warn{color:#B9740A;font-weight:800}
+.hunger-bad{color:var(--red);font-weight:800}
+/* ===== تباين الأزرار والأيقونات: كل زر ليه خلفية ونص واضحين في كل حالة ===== */
+button,button.buy{color:#fff}
+button.cta,button.buy:not(.dark){color:var(--ink)}
+button.buy{background:var(--gold);border:1px solid rgba(20,33,61,.12);font-weight:800}
+button.buy.dark{background:#C6CDD8;color:#3B4A63;border:1px solid rgba(20,33,61,.22);box-shadow:none;font-weight:800}
+button:disabled,button.buy:disabled{opacity:1;background:#C6CDD8;color:#3B4A63;border:1px solid rgba(20,33,61,.22);box-shadow:none}
+.card button.ghost{background:#fff;color:var(--ink);border:1px solid rgba(20,33,61,.22)}
+button.dark{background:var(--bg2);color:#fff;border:1px solid var(--line);box-shadow:none}
+.card button.dark{background:var(--bg);color:#fff;border:1px solid rgba(20,33,61,.15)}
+button.chk{background:#fff;color:var(--ink);border:2px solid rgba(20,33,61,.25);box-shadow:none}
+button.chk.on{background:var(--teal);border-color:var(--teal);color:#fff}
+button.del{background:transparent;color:#7A8798;box-shadow:none}
+.nav button{background:transparent;color:var(--onbg2);box-shadow:none}
+.nav button.on{background:var(--gold);color:var(--ink);box-shadow:0 4px 0 #B9740A}
+/* الأيقونات: لون النص نفسه، فبتبان على الفاتح والغامق */
+svg{vertical-align:-2px}
+.shopitem .ico{color:var(--ink)}
+.shopitem .ico svg{display:block}
+.card .muted svg{color:var(--ink2)}
+.badge svg,.pill svg{color:currentColor}
+.scene .hud span svg{color:#5B3606}
+.logitem svg{color:currentColor}
+
+
 </style>
 </head>
 <body>
@@ -286,7 +395,7 @@ function rpc(n,b){return fetch(API+"/"+n,{method:"POST",headers:{"apikey":KEY,"C
 
 /* ===== أيقونات ===== */
 function icon(name,size){
-  var s=size||22, c="fill='none' stroke='#f6d477' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'";
+  var s=size||22, c="fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'";
   var g={
     soldier:"<circle cx='12' cy='7' r='3.2' "+c+"/><path d='M6 20c0-4 2.7-6.5 6-6.5s6 2.5 6 6.5' "+c+"/><path d='M8 6h8' "+c+"/>",
     sword:"<path d='M14 4l6 6-9 9-3-3 9-9z' "+c+"/><path d='M8 16l-4 4' "+c+"/><path d='M5 13l6 6' "+c+"/>",
@@ -695,7 +804,7 @@ function viewJoin(msg){
       (msg?"<p class='pill warn' style='margin-bottom:10px'>"+esc(msg)+"</p>":"")+
       "<div style='text-align:right'><label>اسمك</label><input id='name' placeholder='اكتب اسمك' autocomplete='name'>"+
       "<label>كود الدعوة</label><input id='code' placeholder='مثال: A1B2C3' autocapitalize='characters' autocomplete='off'></div>"+
-      "<div style='height:14px'></div><button id='joinBtn'>ادخل اللعبة</button>"+
+      "<div style='height:14px'></div><button id='joinBtn' class='cta'>ادخل اللعبة</button>"+
       (read(OK)?"<div style='height:8px'></div><button class='ghost' id='toOwner'>روح للوحة التحكم</button>":"")+
     "</div></div>";
   document.getElementById("joinBtn").onclick=doJoin;
@@ -884,7 +993,7 @@ function viewPlayer(){
     timerCard="<div class='card gold'><div class='timerbox'><h3>ابدأ جلسة</h3>"+
       "<div class='timer' id='tmr'>00:00</div></div>"+
       "<p class='muted center'>دقيقة = "+st.minute_price+" جنيه · الجلسة بتتحسب بصورة وملاحظات</p>"+
-      "<button id='startBtn'>▶ ابدأ</button></div>";
+      "<button id='startBtn' class='cta'>▶ ابدأ</button></div>";
   }
 
   var items=[["soldier","جندي","+25 دفاع",st.soldier_price],["sword","سيف","+10 دفاع",st.sword_price],
