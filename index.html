@@ -310,6 +310,45 @@ label{color:var(--ink2)}
   background:linear-gradient(90deg,#FFC24D,#FCA311);box-shadow:0 4px 12px rgba(185,116,10,.35)}
 .heroline{font-size:14.5px;font-weight:800;color:#2C3F66;margin-top:12px;line-height:1.7}
 .joincard{background:#fff;border:2px solid rgba(20,33,61,.08);box-shadow:0 16px 34px rgba(20,33,61,.18)}
+/* ===== إنذار الهجوم ===== */
+.alarmveil{position:fixed;inset:0;z-index:70;pointer-events:none;opacity:0;transition:opacity 1.5s ease;
+  background:linear-gradient(180deg,rgba(193,18,31,.62),rgba(193,18,31,.40) 60%,rgba(193,18,31,.30))}
+.alarmveil.on{animation:alarmpulse 2.4s ease-in-out infinite}
+@keyframes alarmpulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.28)}}
+/* ===== مشهد الهجوم ===== */
+.battle{position:fixed;inset:0;z-index:95;overflow:hidden;
+  background:linear-gradient(180deg,#9FC9E8 0%,#CFE2EE 24%,#F0D9B4 50%,#E8C294 68%,#F2DCB6 100%)}
+.battle .bsun{position:absolute;top:5%;right:7%;width:130px;height:130px;border-radius:50%;
+  background:radial-gradient(circle,#FFF8D8,rgba(255,240,180,0) 70%)}
+.battle .bground{position:absolute;left:-5%;right:-5%;bottom:0;height:44%;
+  background:linear-gradient(180deg,#E9C592,#F3DCB4);clip-path:polygon(0 22%,20% 10%,44% 18%,66% 8%,86% 16%,100% 10%,100% 100%,0 100%)}
+.bcastle2{position:absolute;bottom:33%;right:2%;width:30%;max-width:170px;filter:drop-shadow(0 12px 18px rgba(20,33,61,.25))}
+.bcastle2 img{width:100%;display:block}
+.bline{position:absolute;bottom:13%;left:0;right:0;height:46%}
+.bgrp{position:absolute;bottom:0;display:flex;align-items:flex-end;gap:1px}
+.ben{left:0;transform:translateX(-115%);animation:bmarch 2.5s cubic-bezier(.4,.1,.7,.9) forwards}
+@keyframes bmarch{to{transform:translateX(48%)}}
+.barmy{right:6%;z-index:2}
+.bsol{width:32px;height:auto;display:block;filter:drop-shadow(0 3px 4px rgba(20,33,61,.25))}
+.bsol.e{filter:hue-rotate(145deg) saturate(2.1) brightness(.92) drop-shadow(0 3px 4px rgba(20,33,61,.3))}
+.bgrp.bob .bsol{animation:bbob .44s steps(2,end) infinite}
+@keyframes bbob{0%{transform:translateY(0)}50%{transform:translateY(-4px)}100%{transform:translateY(0)}}
+.bfall{animation:bfall .75s ease-in forwards}
+@keyframes bfall{to{transform:rotate(76deg) translateY(12px);opacity:0}}
+.bflash{position:absolute;inset:0;opacity:0;pointer-events:none;
+  background:radial-gradient(circle at 50% 62%,rgba(255,224,130,.9),rgba(255,120,60,0) 58%)}
+.bflash.go{animation:bflash .6s ease-out}
+@keyframes bflash{0%{opacity:0}28%{opacity:1}100%{opacity:0}}
+.bshake{animation:bshake .38s linear 2}
+@keyframes bshake{0%,100%{transform:translate(0,0)}25%{transform:translate(5px,-3px)}50%{transform:translate(-5px,2px)}75%{transform:translate(3px,3px)}}
+.bresult{position:absolute;left:14px;right:14px;top:14%;opacity:0;transform:translateY(-10px);transition:opacity .35s,transform .35s}
+.bresult.show{opacity:1;transform:none}
+.bresult .bcard{background:#fff;border:3px solid var(--gold);border-radius:20px;padding:16px;text-align:center;
+  box-shadow:0 18px 40px rgba(20,33,61,.32)}
+.bresult .bcard b{font-size:20px}
+.bresult .bnum{font-size:14.5px;color:#42557E;margin-top:6px;font-weight:700}
+#bskip{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);width:auto;padding:10px 24px;font-size:14px;
+  background:rgba(255,255,255,.94);color:var(--ink);border:2px solid rgba(20,33,61,.2);box-shadow:none;border-radius:999px}
 /* ===== كارت بدء الجلسة ===== */
 .startcard{position:relative;overflow:hidden;padding:18px 16px 16px;border:2px solid var(--gold);
   background:linear-gradient(165deg,#FFF9EA 0%,#FFEFC9 48%,#FFE0A0 100%)}
@@ -968,6 +1007,80 @@ function tasksCard(p){
   });
   return h+"</div>";
 }
+/* ===== إنذار الهجوم ===== */
+var ALARMT=null;
+function sirenSound(){
+  tone(520,.5,"sawtooth",.05,0,900);
+  tone(900,.5,"sawtooth",.05,.55,520);
+}
+function startAlarm(){
+  var el=document.getElementById("alarmveil");
+  if(!el){ el=document.createElement("div"); el.id="alarmveil"; el.className="alarmveil"; document.body.appendChild(el); }
+  try{ document.addEventListener("pointerdown",function(){ try{ var a=ac(); if(a&&a.state==="suspended") a.resume(); }catch(e){} },{once:true}); }catch(e){}
+  function tick(){
+    var mins=hoursToRollover()*60;
+    var lvl=Math.max(0,Math.min(1,1-(mins/180)));
+    el.style.opacity=(0.05+0.70*lvl).toFixed(2);
+    if(mins<=60){
+      el.classList.add("on");
+      if(!window.__sirenAt||Date.now()-window.__sirenAt>18000){ window.__sirenAt=Date.now(); sirenSound(); }
+    } else el.classList.remove("on");
+  }
+  tick();
+  if(ALARMT) clearInterval(ALARMT);
+  ALARMT=setInterval(tick,20000);
+}
+function stopAlarm(){
+  if(ALARMT){ clearInterval(ALARMT); ALARMT=null; }
+  var el=document.getElementById("alarmveil");
+  if(el){ el.classList.remove("on"); el.style.opacity="0"; }
+}
+/* ===== مشهد الهجوم ===== */
+function battleScene(day,p){
+  if(!day) return;
+  var lost=day.soldiers_lost||0, win=day.result==="win";
+  var mine=Math.max(3,Math.min(9,p.soldiers||0)), foes=6, i;
+  var h="<div class='battle' id='battle'><div class='bsun'></div><div class='bground'></div>"+
+    "<div class='bcastle2'><img src='"+ART_SRC.castle+"' alt=''></div><div class='bline'>"+
+    "<div class='bgrp ben bob' id='ben'>";
+  for(i=0;i<foes;i++) h+="<img class='bsol e' id='e"+i+"' src='"+ART_SRC.soldier_sword+"' alt=''>";
+  h+="</div><div class='bgrp barmy bob' id='barmy'>";
+  for(i=0;i<mine;i++) h+="<img class='bsol a' id='a"+i+"' src='"+ART_SRC.soldier_stand+"' alt=''>";
+  h+="</div></div><div class='bflash' id='bflash'></div>"+
+    "<div class='bresult' id='bres'><div class='bcard'><b>"+(win?"الجيش صمد":"الجيش اتكسر")+"</b>"+
+    "<div class='bnum'>هجوم "+egp(day.attack_power)+" قصاد دفاع "+egp(day.defense_power)+"</div>"+
+    (lost?"<div class='bnum'>خسرت "+lost+" جندي</div>":"<div class='bnum'>مخسرتش ولا جندي</div>")+
+    "<div style='margin-top:12px'><button id='bok' class='cta' style='padding:13px'>تمام</button></div></div></div>"+
+    "<button id='bskip'>تخطي</button></div>";
+  var wrap=document.createElement("div"); wrap.innerHTML=h;
+  var el=wrap.firstChild; document.body.appendChild(el);
+  var timers=[];
+  function T(fn,ms){ timers.push(setTimeout(fn,ms)); }
+  function clearAll(){ timers.forEach(clearTimeout); timers=[]; }
+  function end(){
+    clearAll();
+    var b=document.getElementById("battle"); if(b&&b.parentNode) b.parentNode.removeChild(b);
+  }
+  T(function(){ var b=document.getElementById("ben"); if(b) b.classList.remove("bob"); },2500);
+  T(function(){
+    sfx("hit");
+    var f=document.getElementById("bflash"); if(f) f.classList.add("go");
+    var bl=document.querySelector(".battle"); if(bl) bl.classList.add("bshake");
+    var bar=document.getElementById("barmy"); if(bar) bar.classList.remove("bob");
+  },2550);
+  T(function(){
+    for(var k=0;k<lost;k++){
+      var a=document.getElementById("a"+(k%mine));
+      if(a){ a.classList.add("bfall"); }
+    }
+    if(win){ var e=document.getElementById("e5"); if(e) e.classList.add("bfall"); }
+    sfx(win?"win":"lose");
+  },3200);
+  T(function(){ var r=document.getElementById("bres"); if(r) r.classList.add("show"); },4600);
+  document.getElementById("bskip").onclick=function(){ clearAll(); var r=document.getElementById("bres"); if(r) r.classList.add("show"); };
+  document.getElementById("bok").onclick=end;
+  T(end,8200);
+}
 function nightReport(p,s){
   var seen=Number(read("seenDay")||0);
   if(!seen){ store("seenDay",String(p.day_no)); return ""; }
@@ -978,6 +1091,11 @@ function nightReport(p,s){
     "<h2 class='center' style='margin:0 0 2px'>تقارير الليالي</h2>"+
     "<p class='muted center'>اللي حصل وانت مش موجود</p>";
   if(!rows.length) h+="<p class='center muted'>مفيش أيام عدت.</p>";
+  var atkRows=rows.filter(function(d){return d.attacks;});
+  if(atkRows.length&&!window.__battlePlayed){
+    window.__battlePlayed=1;
+    setTimeout(function(){ battleScene(atkRows[atkRows.length-1], p); },380);
+  }
   rows.forEach(function(d){
     h+="<div class='card' style='margin:8px 0'><b>يوم "+d.day_no+"</b>"+
       "<div class='muted'>مذاكرة: "+d.studied_minutes+" دقيقة · فلوس: "+egp(d.earned)+" جنيه</div>"+
@@ -1190,6 +1308,7 @@ function viewPlayer(){
 
   app.innerHTML="<div class='page'>"+head+body+(TAB==="study"?nightReport(p,s):"")+navBar()+"</div>";
 
+  if(p&&!p.boss_result) startAlarm(); else stopAlarm();
   var sndb=document.getElementById("sndBtn");
   if(sndb) sndb.onclick=function(){ var v=sndOn(); try{localStorage.setItem("snd",v?"0":"1");}catch(e){}
     sndb.textContent=v?"\uD83D\uDD07":"\uD83D\uDD0A"; if(!v)sfx("tap"); };
