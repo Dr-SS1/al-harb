@@ -375,6 +375,7 @@ svg{vertical-align:-2px}
 var API="https://vqcgbbnjrkkliubxvsnl.supabase.co/rest/v1/rpc";
 var KEY="sb_publishable_jjWrSsB9zuc9wE9gSbknrQ_7AAcpoqF";
 var TK="hamya_player_token", OK="hamya_owner_token", TMR="hamya_timer", LASTEV="hamya_lastev", LASTMONEY="hamya_lastmoney";
+var IS_OWNER=false, OWNER_CHECKED=false;
 var app=document.getElementById("app");
 var STATE=null, SESSION=null, OWNER=null, BUSY=false;
 var TAB="study", TABKEY="armyTab", BOARD=null, BTAB="all";
@@ -805,7 +806,7 @@ function viewJoin(msg){
       "<div style='text-align:right'><label>اسمك</label><input id='name' placeholder='اكتب اسمك' autocomplete='name'>"+
       "<label>كود الدعوة</label><input id='code' placeholder='مثال: A1B2C3' autocapitalize='characters' autocomplete='off'></div>"+
       "<div style='height:14px'></div><button id='joinBtn' class='cta'>ادخل اللعبة</button>"+
-      (read(OK)?"<div style='height:8px'></div><button class='ghost' id='toOwner'>روح للوحة التحكم</button>":"")+
+      (IS_OWNER?"<div style='height:8px'></div><button class='ghost' id='toOwner'>روح للوحة التحكم</button>":"")+
     "</div></div>";
   document.getElementById("joinBtn").onclick=doJoin;
   var to=document.getElementById("toOwner"); if(to) to.onclick=function(){ TAB="control"; store(TABKEY,TAB); viewOwner(); };
@@ -820,13 +821,25 @@ function doJoin(){
   rpc("api_join",{p_code:code,p_name:(name||"الأونر"),p_device:DEV}).then(function(res){
     BUSY=false;
     if(res.error){sfx("err");return toast(res.error,"bad");}
-    if(res.owner_token){ store(OK,res.owner_token); sfx("win");
-      if(read(TK)){ TAB="study"; store(TABKEY,"study"); return refresh(); }
-      TAB="control"; store(TABKEY,TAB); return viewOwner(); }
+    if(res.owner_token){ store(OK,res.owner_token); IS_OWNER=true; OWNER_CHECKED=true; sfx("win");
+      if(res.token) store(TK,res.token);
+      store(LASTEV,null); store(LASTMONEY,"0"); TASKS=[]; TASKS_OK=false;
+      if(res.state){ STATE=res.state; }
+      TAB="study"; store(TABKEY,"study");
+      if(STATE) return viewPlayer();
+      return refresh(); }
     store(TK,res.token); store(LASTEV,null); store(LASTMONEY,"0");
     TAB="study"; store(TABKEY,TAB);
     STATE=res.state; TASKS=[]; TASKS_OK=false; viewPlayer();
   }).catch(function(){BUSY=false;toast("مشكلة في الاتصال. جرب تاني.","bad");});
+}
+function ownerCheck(cb){
+  var ot=read(OK);
+  if(!ot){ IS_OWNER=false; OWNER_CHECKED=true; return cb&&cb(); }
+  rpc("api_owner_check",{p_owner:ot}).then(function(r){
+    IS_OWNER=(r===true||(r&&r.value===true)||r===1); if(!IS_OWNER) store(OK,null);
+    OWNER_CHECKED=true; if(cb) cb();
+  }).catch(function(){ IS_OWNER=false; store(OK,null); OWNER_CHECKED=true; if(cb) cb(); });
 }
 function refresh(){
   var t=read(TK); if(!t) return viewJoin();
@@ -849,7 +862,7 @@ function setTimer(o){store(TMR,o?JSON.stringify(o):null);}
 function krow(a,b){return "<div class='krow'><span>"+a+"</span><b>"+b+"</b></div>";}
 function navBar(){
   var tabs=[["study","\u23F1 المذاكرة"],["kingdom","\uD83C\uDFF0 المملكة"],["army","\u2694\uFE0F الجيش"],["account","\uD83D\uDC64 حسابي"]];
-  if(read(OK)) tabs.push(["control","\uD83D\uDD11 التحكم"]);
+  if(IS_OWNER) tabs.push(["control","\uD83D\uDD11 التحكم"]);
   var h="<div class='nav' style='grid-template-columns:repeat("+tabs.length+",minmax(0,1fr))'>";
   tabs.forEach(function(t){h+="<button class='"+(TAB===t[0]?"on":"")+"' data-tab='"+t[0]+"'>"+t[1]+"</button>";});
   return h+"</div>";
@@ -859,7 +872,10 @@ function bindNav(){
     b.onclick=function(){ sfx("page"); goTab(b.getAttribute("data-tab")); };
   });
 }
-function viewOwnerOrLogin(){ if(read(OK)) return viewOwner(); TAB="study"; store(TABKEY,"study"); viewPlayer(); }
+function viewOwnerOrLogin(){
+  if(!IS_OWNER){ sfx("err"); toast("لوحة التحكم لصاحبة اللعبة بس","bad"); TAB="study"; store(TABKEY,"study"); return viewPlayer(); }
+  return viewOwner();
+}
 
 function welcome(p){
   if(sessionStorage.getItem("wel")) return "";
@@ -1359,7 +1375,7 @@ function renderOwner(){
 TAB=read(TABKEY)||"study";
 applyRM(); buildBG(); registerSW();
 checkArt(function(){ if(STATE) viewPlayer(); });
-if(read(TK)){ app.innerHTML=skeletonHTML(); refresh(); } else viewJoin();
+if(read(TK)){ app.innerHTML=skeletonHTML(); ownerCheck(refresh); } else { ownerCheck(function(){ viewJoin(); }); }
 </script>
 </body>
 </html>
