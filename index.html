@@ -846,7 +846,7 @@ function startAtkClock(){
 /* ===== إشعارات ===== */
 function notifState(){ return read("hamya_notif")||""; }
 function notifSupported(){ try{ return ("Notification" in window)&&("serviceWorker" in navigator)&&location.protocol==="https:"; }catch(e){ return false; } }
-function registerSW(){ try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function(){}); }catch(e){} }
+function registerSW(){ try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){}); }catch(e){} }
 function notify(title,body){
   if(notifState()!=="granted") return false;
   try{
