@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#BEDDF1"/>
+      <stop offset="1" stop-color="#EAF4FB"/>
+    </linearGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3DCB4"/>
+      <stop offset="1" stop-color="#E5BF88"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="512" height="512" fill="url(#sky)"/>
+  <rect x="0" y="300" width="512" height="212" fill="url(#sand)"/>
+  <g transform="translate(256,256) scale(0.72) translate(-256,-256)">
+  <circle cx="404" cy="104" r="64" fill="#FCA311" opacity="0.16"/>
+  <circle cx="404" cy="104" r="40" fill="#FCA311"/>
+  <polygon points="0,300 78,254 152,300 240,266 322,300 416,272 512,300 512,330 0,330" fill="#E4CCA4"/>
+  <ellipse cx="256" cy="424" rx="188" ry="20" fill="#D9B77F" opacity="0.55"/>
+  <g fill="#14213D">
+    <rect x="92" y="336" width="328" height="86" rx="6"/>
+    <rect x="92" y="250" width="78" height="150"/>
+    <rect x="342" y="250" width="78" height="150"/>
+    <rect x="208" y="196" width="96" height="204"/>
+    <rect x="92" y="236" width="18" height="20"/><rect x="122" y="236" width="18" height="20"/><rect x="152" y="236" width="18" height="20"/>
+    <rect x="342" y="236" width="18" height="20"/><rect x="372" y="236" width="18" height="20"/><rect x="402" y="236" width="18" height="20"/>
+    <rect x="208" y="182" width="22" height="20"/><rect x="245" y="182" width="22" height="20"/><rect x="282" y="182" width="22" height="20"/>
+  </g>
+  <path d="M224 422 v-46 a32 32 0 0 1 64 0 v46 z" fill="#F7E7C8"/>
+  <g fill="#FCA311">
+    <rect x="232" y="252" width="16" height="26" rx="6"/>
+    <rect x="264" y="252" width="16" height="26" rx="6"/>
+    <rect x="118" y="292" width="12" height="20" rx="5"/>
+    <rect x="134" y="292" width="12" height="20" rx="5"/>
+    <rect x="366" y="292" width="12" height="20" rx="5"/>
+    <rect x="382" y="292" width="12" height="20" rx="5"/>
+    <rect x="246" y="318" width="20" height="14" rx="4"/>
+  </g>
+  <rect x="252" y="112" width="8" height="76" rx="4" fill="#14213D"/>
+  <polygon points="260,114 324,134 260,156" fill="#FCA311"/>
+
+</g>
+</svg>
