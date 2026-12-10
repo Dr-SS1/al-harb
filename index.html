@@ -1030,10 +1030,16 @@ function viewPlayer(){
   var timerCard;
   if(p.boss_result){ timerCard=""; }
   else if(tm){
+    var limH=(st&&st.forgot_hours)?st.forgot_hours:5;
+    var elapsed=Math.floor((Date.now()-tm.started)/60000);
+    var longMsg = elapsed > limH*60
+      ? "<div class='card atk' style='margin-top:8px'><b class='atklbl'>التايمر شغال من "+Math.floor(elapsed/60)+" ساعة</b>"+
+        "<p class='muted' style='margin:4px 0 0'>لو نسيت التايمر مفتوح، اقفله دلوقتي — الجلسة الأطول من "+limH+" ساعات بتتحسب نص المبلغ.</p></div>"
+      : "";
     timerCard="<div class='card gold'><div class='timerbox'><h3>الجلسة شغالة</h3>"+
       "<div class='timer live' id='tmr'>00:00</div></div>"+
       "<p class='muted center' style='margin:2px 0 10px'>سيب الموبايل بعيد وذاكر.</p>"+
-      "<button id='stopBtn'>وقف وسجّل</button></div>";
+      "<button id='stopBtn'>وقف وسجّل</button>"+longMsg+"</div>";
   } else if(SESSION){ timerCard=sessionForm(); }
   else {
     timerCard="<div class='card gold'><div class='timerbox'><h3>ابدأ جلسة</h3>"+
@@ -1087,9 +1093,13 @@ function viewPlayer(){
   }
   days+="</div>";
 
+  var sd=p.streak_days||0;
+  var spct= sd>=14?40: sd>=7?25: sd>=3?10:0;
   var today="<div class='card'><div class='row'><div><b>النهاردة</b><div class='muted'>"+
     s.today.minutes+" دقيقة · "+egp(s.today.money)+" جنيه</div></div>"+
-    "<div class='muted'>إجمالي "+p.total_minutes+" دقيقة</div></div></div>";
+    "<div class='muted'>إجمالي "+p.total_minutes+" دقيقة</div></div>"+
+    "<div class='row' style='margin-top:8px'><div class='muted'>الستريك</div>"+
+    "<span class='pill "+(spct?"ok":"")+"'>"+sd+" يوم"+(spct?" · +"+spct+"%":"")+"</span></div></div>";
 
   if(TAB==="control"){ return viewOwnerOrLogin(); }
 
@@ -1279,7 +1289,11 @@ function saveSession(){
       BUSY=false;
       if(res.error){btn.disabled=false;btn.textContent="احسب الجلسة";return toast(res.error,"bad");}
       SESSION=null; sfx("win"); toast("+"+egp(res.money)+" جنيه · "+res.minutes+" دقيقة","ok");
-      celebrate("+"+egp(res.money)+" جنيه", res.minutes+" دقيقة مذاكرة");
+      var extras=[];
+      if(res.prod_pct) extras.push("+"+res.prod_pct+"% إنتاج");
+      if(res.streak_pct) extras.push("+"+res.streak_pct+"% ستريك");
+      if(res.forgot) extras.push("الجلسة كانت طويلة فاتحسبت نص");
+      celebrate("+"+egp(res.money)+" جنيه", res.minutes+" دقيقة مذاكرة"+(extras.length?" · "+extras.join(" · "):""));
       confetti(28);
       store("hamya_nudge","1");
       try{ sessionStorage.setItem("duaAfter","1"); }catch(e){}
@@ -1402,6 +1416,8 @@ function renderOwner(){
     "<label>سعر أكل الجندي</label><input id='s_food_price' type='number' value='"+st.food_price+"'>"+
     "<label>سعر الجندي</label><input id='s_soldier_price' type='number' value='"+st.soldier_price+"'>"+
     "<label>قوة البوس</label><input id='s_boss_power' type='number' value='"+st.boss_power+"'>"+
+    "<label>حد التايمر المنسي (ساعات)</label><input id='s_forgot_hours' type='number' value='"+(st.forgot_hours!=null?st.forgot_hours:5)+"'>"+
+    "<label>أقل حروف للملاحظات لمكافأة الإنتاج (+20%)</label><input id='s_prod_min_chars' type='number' value='"+(st.prod_min_chars!=null?st.prod_min_chars:40)+"'>"+
     "<div style='height:12px'></div><button id='saveSet'>حفظ</button></div>";
 
   app.innerHTML=h+navBar();
@@ -1424,7 +1440,7 @@ function renderOwner(){
     };
   });
   document.getElementById("saveSet").onclick=function(){
-    var keys=["days","minute_price","food_price","soldier_price","boss_power"],chain=Promise.resolve();
+    var keys=["days","minute_price","food_price","soldier_price","boss_power","forgot_hours","prod_min_chars"],chain=Promise.resolve();
     keys.forEach(function(k){
       chain=chain.then(function(){
         return rpc("api_owner_set",{p_owner:read(OK),p_key:k,p_value:String(document.getElementById("s_"+k).value)});
