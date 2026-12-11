@@ -585,10 +585,26 @@ function checkArt(cb){
   });
 }
 function artImg(name,x,y,w,h){return "<image href='"+(ART_SRC[name]||(name+".webp"))+"' x='"+x+"' y='"+y+"' width='"+w+"' height='"+h+"' preserveAspectRatio='xMidYMax meet'/>";}
+function spearOverlay(){
+  return "<g>"+
+    "<path d='M4.6 -9.5 L16.8 -41' stroke='#7a4a1e' stroke-width='1.7' stroke-linecap='round'/>"+
+    "<path d='M4.6 -9.5 L16.8 -41' stroke='#c08a45' stroke-width='.7' stroke-linecap='round' opacity='.75'/>"+
+    "<path d='M16.6 -40.6 l2.4 -6.2 l2.2 6 z' fill='#dfe5ee' stroke='#96a1b0' stroke-width='.5'/>"+
+    "<circle cx='4.6' cy='-9.4' r='1.1' fill='#5b3a17'/></g>";
+}
+function shieldOverlay(){
+  return "<g>"+
+    "<ellipse cx='-6.8' cy='-19.5' rx='5.9' ry='7.4' fill='#b3813f' stroke='#6f4a1d' stroke-width='.9'/>"+
+    "<ellipse cx='-6.8' cy='-19.5' rx='4.2' ry='5.4' fill='none' stroke='#8a5f28' stroke-width='.7' opacity='.8'/>"+
+    "<ellipse cx='-6.8' cy='-19.5' rx='1.9' ry='2.6' fill='#cdd4de' stroke='#8b94a3' stroke-width='.5'/></g>";
+}
 function soldierArt(weapon,shield){
   if(!ART.on) return soldierFig(weapon,shield);
-  var f=weapon==="sword"?"soldier_sword":weapon==="bow"?"soldier_bow":(shield?"soldier_shield":"soldier_stand");
-  return artImg(f,-13,-46,26,46);
+  var f=weapon==="sword"?"soldier_sword":weapon==="bow"?"soldier_bow":((shield&&!weapon)?"soldier_shield":"soldier_stand");
+  var out=artImg(f,-13,-46,26,46);
+  if(weapon==="spear") out+=spearOverlay();
+  if(shield&&weapon) out+=shieldOverlay();
+  return out;
 }
 function tentArt(){ return ART.on? artImg("tent",0,-38,44,38) : tentFig(); }
 function towerArt(hh){ return ART.on? artImg("tower",-13,-(hh+26),60,hh+26) : towerFig(hh); }
@@ -705,7 +721,7 @@ function sceneSVG(p,nw){
     var row=Math.floor(k/8), col=k%8;
     var sx=300+col*33, sy=440-row*32;
     var weapon=wpn[k]||"";
-    var shield=(k<c.shield)&&(k%2===0||c.shield>=shown);
+    var shield=k<c.shield;
     g+="<g transform='translate("+sx+","+sy+") scale(1.32)'><g class='pop"+popC(nw,"soldier",k)+"'>"+
        "<g class='sway' style='animation-delay:-"+((k*0.37)%3.4).toFixed(2)+"s'>"+soldierArt(weapon,shield)+"</g></g></g>";
   }
