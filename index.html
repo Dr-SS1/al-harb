@@ -1793,7 +1793,11 @@ function renderOwner(){
   o.codes.forEach(function(c){
     var stt=c.active?(c.used?"مستخدم":"متاح"):"مقفول";
     var cls=c.active?(c.used?"":"ok"):"warn";
+    var who = c.used
+      ? ("استخدمه: "+esc(c.used_by_name||"من غير اسم")+(c.used_by_code&&c.used_by_code!==c.code?" ("+esc(c.used_by_code)+")":""))
+      : "لسه ما اتستخدمش";
     h+="<div class='shopitem'><div class='nm'><b style='letter-spacing:2px'>"+esc(c.code)+"</b>"+
+      "<div class='p' style='font-weight:800;color:"+(c.used?"var(--ink)":"var(--dim)")+"'>"+who+"</div>"+
       "<div class='p'>"+esc(c.note||"بدون اسم")+(c.used_at?" · اتفتح "+ago(c.used_at):"")+"</div></div>"+
       "<span class='pill "+cls+"'>"+stt+"</span>"+
       (c.active?"<button class='buy' style='width:auto;padding:6px 10px;font-size:12px' data-cancel='"+esc(c.code)+"'>اقفل</button>":"")+
