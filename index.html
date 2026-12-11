@@ -1215,7 +1215,8 @@ function viewPlayer(){
       "<div class='timer' id='tmr'>00:00</div></div>"+
       "<p class='muted center' style='margin:2px 0 10px'>الوقت مش بيتحسب وانت واقف. كمّل من نفس النقطة.</p>"+
       "<button id='resumeBtn'>استكمال</button>"+
-      "<div style='height:8px'></div><button class='ghost' id='stopBtn'>إنهاء الجلسة</button></div>";
+      "<div style='height:8px'></div><button class='ghost' id='stopBtn'>إنهاء الجلسة</button>"+
+      (notifState()!=="granted"?"<div style='height:8px'></div><button class='ghost' id='notifBtn'>فعّل إشعار التايمر</button>":"")+"</div>";
   }
   else if(tm){
     var limH=(st&&st.forgot_hours)?st.forgot_hours:5;
@@ -1228,7 +1229,8 @@ function viewPlayer(){
       "<div class='timer live' id='tmr'>00:00</div></div>"+
       "<p class='muted center' style='margin:2px 0 10px'>سيب الموبايل بعيد وذاكر.</p>"+
       "<button id='pauseBtn' class='ghost'>إيقاف مؤقت</button>"+
-      "<div style='height:8px'></div><button id='stopBtn'>إنهاء الجلسة</button>"+longMsg+"</div>";
+      "<div style='height:8px'></div><button id='stopBtn'>إنهاء الجلسة</button>"+
+      (notifState()!=="granted"?"<div style='height:8px'></div><button class='ghost' id='notifBtn'>فعّل إشعار التايمر</button>":"")+longMsg+"</div>";
   } else if(SESSION){ timerCard=sessionForm(); }
   else {
     timerCard="<div class='card startcard'>"+
@@ -1344,6 +1346,7 @@ function viewPlayer(){
   var sb=document.getElementById("startBtn"); if(sb) sb.onclick=startSession;
   var stb=document.getElementById("stopBtn"); if(stb) stb.onclick=stopSession;
   var pb2=document.getElementById("pauseBtn"); if(pb2) pb2.onclick=pauseSession;
+  var nb=document.getElementById("notifBtn"); if(nb) nb.onclick=function(){ askNotif(); };
   if(timerStart()) startTimerNotice(); else stopTimerNotice();
   var rb2=document.getElementById("resumeBtn"); if(rb2) rb2.onclick=resumeSession;
   var cb=document.getElementById("chanceBtn"); if(cb) cb.onclick=secondChance;
@@ -1427,7 +1430,7 @@ function setMediaTitle(txt,paused){
 function startTimerNotice(){
   try{
     var tm=timerStart(); if(!tm) return;
-    if(!TICK_AUDIO){ TICK_AUDIO=new Audio(SILENT_WAV); TICK_AUDIO.loop=true; TICK_AUDIO.volume=0; }
+    if(!TICK_AUDIO){ TICK_AUDIO=new Audio(SILENT_WAV); TICK_AUDIO.loop=true; TICK_AUDIO.muted=true; TICK_AUDIO.volume=0; TICK_AUDIO.setAttribute("playsinline",""); }
     var pr=TICK_AUDIO.play(); if(pr&&pr.catch) pr.catch(function(){});
     if("mediaSession" in navigator){
       try{ navigator.mediaSession.setActionHandler("pause",function(){ pauseSession(); }); }catch(e){}
@@ -1438,20 +1441,39 @@ function startTimerNotice(){
     TICK_TIMER=setInterval(updateTimerNotice,1000);
   }catch(e){}
 }
+function timerNotify(txt,paused){
+  if(notifState()!=="granted") return;
+  try{
+    if(!(navigator.serviceWorker&&navigator.serviceWorker.ready)) return;
+    navigator.serviceWorker.ready.then(function(reg){
+      reg.showNotification("تايمر المذاكرة · "+txt,{body:(paused?"الجلسة متوقفة — كمّلي لما تجهزي":"الجلسة شغالة"),
+        dir:"rtl",lang:"ar",tag:"hamya-timer",renotify:false,silent:true,requireInteraction:true,
+        icon:"icon-192.png",badge:"favicon-32.png"});
+    }).catch(function(){});
+  }catch(e){}
+}
 function updateTimerNotice(){
   var tm=timerStart();
   if(!tm){ stopTimerNotice(); return; }
   var txt=timerText(tm);
   setMediaTitle(txt,!!tm.pausedAt);
-  if(document.hidden && notifState()==="granted" && (Date.now()-(window.__lastNotif||0))>9000){
+  var gap = document.hidden ? 5000 : 1000;
+  if(notifState()==="granted" && (Date.now()-(window.__lastNotif||0))>=gap){
     window.__lastNotif=Date.now();
-    notify("تايمر المذاكرة · "+txt, tm.pausedAt?"الجلسة متوقفة — كمّلي لما تجهزي":"الجلسة شغالة");
+    timerNotify(txt,!!tm.pausedAt);
   }
 }
 function stopTimerNotice(){
   if(TICK_TIMER){ clearInterval(TICK_TIMER); TICK_TIMER=null; }
   try{ if(TICK_AUDIO) TICK_AUDIO.pause(); }catch(e){}
   try{ if("mediaSession" in navigator){ navigator.mediaSession.metadata=null; navigator.mediaSession.playbackState="none"; } }catch(e){}
+  try{
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready){
+      navigator.serviceWorker.ready.then(function(reg){
+        reg.getNotifications({tag:"hamya-timer"}).then(function(list){ list.forEach(function(n){ try{n.close();}catch(e){} }); }).catch(function(){});
+      }).catch(function(){});
+    }
+  }catch(e){}
 }
 function tick(){
   var el=document.getElementById("tmr"); if(!el) return;
