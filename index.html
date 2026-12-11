@@ -587,16 +587,16 @@ function checkArt(cb){
 function artImg(name,x,y,w,h){return "<image href='"+(ART_SRC[name]||(name+".webp"))+"' x='"+x+"' y='"+y+"' width='"+w+"' height='"+h+"' preserveAspectRatio='xMidYMax meet'/>";}
 function spearOverlay(){
   return "<g>"+
-    "<path d='M4.6 -9.5 L16.8 -41' stroke='#7a4a1e' stroke-width='1.7' stroke-linecap='round'/>"+
-    "<path d='M4.6 -9.5 L16.8 -41' stroke='#c08a45' stroke-width='.7' stroke-linecap='round' opacity='.75'/>"+
-    "<path d='M16.6 -40.6 l2.4 -6.2 l2.2 6 z' fill='#dfe5ee' stroke='#96a1b0' stroke-width='.5'/>"+
-    "<circle cx='4.6' cy='-9.4' r='1.1' fill='#5b3a17'/></g>";
+    "<path d='M3.2 -4 L9.5 -44' stroke='#7a4a1e' stroke-width='1.7' stroke-linecap='round'/>"+
+    "<path d='M3.2 -4 L9.5 -44' stroke='#c08a45' stroke-width='.7' stroke-linecap='round' opacity='.75'/>"+
+    "<path d='M9.3 -43.6 l2.4 -6.2 l2.2 6 z' fill='#dfe5ee' stroke='#96a1b0' stroke-width='.5'/>"+
+    "<circle cx='4.6' cy='-13' r='1.3' fill='#5b3a17'/></g>";
 }
 function shieldOverlay(){
   return "<g>"+
-    "<ellipse cx='-6.8' cy='-19.5' rx='5.9' ry='7.4' fill='#b3813f' stroke='#6f4a1d' stroke-width='.9'/>"+
-    "<ellipse cx='-6.8' cy='-19.5' rx='4.2' ry='5.4' fill='none' stroke='#8a5f28' stroke-width='.7' opacity='.8'/>"+
-    "<ellipse cx='-6.8' cy='-19.5' rx='1.9' ry='2.6' fill='#cdd4de' stroke='#8b94a3' stroke-width='.5'/></g>";
+    "<ellipse cx='-4.8' cy='-18.5' rx='6' ry='7.5' fill='#b3813f' stroke='#6f4a1d' stroke-width='.9'/>"+
+    "<ellipse cx='-4.8' cy='-18.5' rx='4.3' ry='5.5' fill='none' stroke='#8a5f28' stroke-width='.7' opacity='.8'/>"+
+    "<ellipse cx='-4.8' cy='-18.5' rx='1.9' ry='2.6' fill='#cdd4de' stroke='#8b94a3' stroke-width='.5'/></g>";
 }
 function soldierArt(weapon,shield){
   if(!ART.on) return soldierFig(weapon,shield);
@@ -1740,8 +1740,34 @@ function viewOwnerPlayer(id){
         "</div>";
     });
     h+="</div>";
+    h+="<div class='card' id='delCard'><h3>حذف اللاعب</h3><p class='muted' style='font-size:13px;line-height:1.7'>حذف نهائي: اللاعب نفسه وكل جلساته وأحداثه وأجهزته وسجلات أيامه. الكود بتاعه يرجع متاح للاستخدام. مفيش رجوع بعد التأكيد.</p><button class='dark' id='delPl' style='background:#b42318'>حذف اللاعب</button></div>";
     app.innerHTML=h+navBar(); bindNav();
     document.getElementById("pback").onclick=function(){ viewOwner(); };
+    document.getElementById("delPl").onclick=function(){
+      var card=document.getElementById("delCard");
+      function errMsg(e){ try{ var j=JSON.parse(e.message); if(j&&j.message) return j.message; }catch(_){} return "مشكلة في الاتصال"; }
+      function doDel(){
+        rpc("api_owner_delete_player",{p_owner:ot,p_player:id}).then(function(r){
+          if(!r||r.error){ toast((r&&r.error)||"مشكلة","bad"); return; }
+          toast("اتحذف اللاعب","ok"); viewOwner();
+        }).catch(function(e){ toast(errMsg(e),"bad"); });
+      }
+      card.innerHTML="<h3>حذف "+esc(p.name)+"</h3><p class='muted' style='font-size:13px;line-height:1.7'>متأكد إنك تحذف اللاعب ده؟ الحذف نهائي ومش ممكن يترجع.</p>"+
+        "<div style='display:flex;gap:8px'><button class='dark' id='delY' style='flex:1;width:auto;background:#b42318'>أيوه، كمّل</button>"+
+        "<button class='ghost' id='delN' style='flex:1;width:auto'>رجوع</button></div>";
+      card.querySelector("#delN").onclick=function(){ viewOwnerPlayer(id); };
+      card.querySelector("#delY").onclick=function(){
+        var n=ss.length, mins=0;
+        ss.forEach(function(x){ mins+=(+x.minutes||0); });
+        if(n>0){
+          card.innerHTML="<h3>تأكيد أخير</h3><p class='muted' style='font-size:13px;line-height:1.7'>"+esc(p.name)+" عنده <b>"+n+"</b> جلسة بإجمالي <b>"+mins+"</b> دقيقة. لو كمّلت، الجلسات دي هتتشال نهائي من الإحصائيات والترتيب.</p>"+
+            "<div style='display:flex;gap:8px'><button class='dark' id='delY2' style='flex:1;width:auto;background:#b42318'>تأكيد الحذف النهائي</button>"+
+            "<button class='ghost' id='delN2' style='flex:1;width:auto'>رجوع</button></div>";
+          card.querySelector("#delN2").onclick=function(){ viewOwnerPlayer(id); };
+          card.querySelector("#delY2").onclick=doDel;
+        } else { doDel(); }
+      };
+    };
     Array.prototype.forEach.call(document.querySelectorAll(".thb"),function(im){
       im.onclick=function(){ openProof(im.getAttribute("src")); };
     });
