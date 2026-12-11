@@ -1210,6 +1210,13 @@ function viewPlayer(){
 
   var timerCard;
   if(p.boss_result){ timerCard=""; }
+  else if(tm&&tm.pausedAt){
+    timerCard="<div class='card'><div class='timerbox'><h3>الجلسة متوقفة</h3>"+
+      "<div class='timer' id='tmr'>00:00</div></div>"+
+      "<p class='muted center' style='margin:2px 0 10px'>الوقت مش بيتحسب وانت واقف. كمّل من نفس النقطة.</p>"+
+      "<button id='resumeBtn'>استكمال</button>"+
+      "<div style='height:8px'></div><button class='ghost' id='stopBtn'>إنهاء الجلسة</button></div>";
+  }
   else if(tm){
     var limH=(st&&st.forgot_hours)?st.forgot_hours:5;
     var elapsed=Math.floor((Date.now()-tm.started)/60000);
@@ -1220,7 +1227,8 @@ function viewPlayer(){
     timerCard="<div class='card gold'><div class='timerbox'><h3>الجلسة شغالة</h3>"+
       "<div class='timer live' id='tmr'>00:00</div></div>"+
       "<p class='muted center' style='margin:2px 0 10px'>سيب الموبايل بعيد وذاكر.</p>"+
-      "<button id='stopBtn'>وقف وسجّل</button>"+longMsg+"</div>";
+      "<button id='pauseBtn' class='ghost'>إيقاف مؤقت</button>"+
+      "<div style='height:8px'></div><button id='stopBtn'>إنهاء الجلسة</button>"+longMsg+"</div>";
   } else if(SESSION){ timerCard=sessionForm(); }
   else {
     timerCard="<div class='card startcard'>"+
@@ -1335,6 +1343,8 @@ function viewPlayer(){
   if(out) out.onclick=function(){ if(confirm("هتخرج؟ بياناتك محفوظة، بترجع بالكود.")){store(TK,null);setTimer(null);SESSION=null;TASKS=[];TASKS_OK=false;viewJoin();} };
   var sb=document.getElementById("startBtn"); if(sb) sb.onclick=startSession;
   var stb=document.getElementById("stopBtn"); if(stb) stb.onclick=stopSession;
+  var pb2=document.getElementById("pauseBtn"); if(pb2) pb2.onclick=pauseSession;
+  var rb2=document.getElementById("resumeBtn"); if(rb2) rb2.onclick=resumeSession;
   var cb=document.getElementById("chanceBtn"); if(cb) cb.onclick=secondChance;
   var ta=document.getElementById("taskAdd");
   if(ta) ta.onclick=function(){
@@ -1399,7 +1409,8 @@ function viewPlayer(){
 function tick(){
   var el=document.getElementById("tmr"); if(!el) return;
   var tm=timerStart(); if(!tm) return;
-  var sec=Math.floor((Date.now()-tm.started)/1000), m=Math.floor(sec/60), s2=sec%60;
+  var pausedMs=(tm.pausedTotal||0)+(tm.pausedAt?Date.now()-tm.pausedAt:0);
+  var sec=Math.max(0,Math.floor((Date.now()-tm.started-pausedMs)/1000)), m=Math.floor(sec/60), s2=sec%60;
   el.textContent=(m<10?"0":"")+m+":"+(s2<10?"0":"")+s2;
   if(document.getElementById("tmr")) setTimeout(tick,1000);
 }
@@ -1440,8 +1451,27 @@ function startSession(){
   rpc("api_start_session",{p_token:read(TK)}).then(function(res){
     BUSY=false;
     if(res.error) return toast(res.error,"bad");
-    setTimer({id:res.session,started:new Date(res.started_at).getTime()});
+    setTimer({id:res.session,started:new Date(res.started_at).getTime(),
+      pausedTotal:(res.paused_seconds||0)*1000,
+      pausedAt:(res.paused&&res.paused_at)?new Date(res.paused_at).getTime():null});
     refresh();
+  }).catch(function(){BUSY=false;toast("مشكلة في الاتصال","bad");});
+}
+function pauseSession(){
+  var tm=timerStart(); if(!tm||BUSY) return; BUSY=true;
+  rpc("api_pause_session",{p_token:read(TK),p_session:tm.id}).then(function(res){
+    BUSY=false;
+    if(res.error) return toast(res.error,"bad");
+    tm.pausedAt=Date.now(); setTimer(tm); refresh();
+  }).catch(function(){BUSY=false;toast("مشكلة في الاتصال","bad");});
+}
+function resumeSession(){
+  var tm=timerStart(); if(!tm||BUSY) return; BUSY=true;
+  rpc("api_resume_session",{p_token:read(TK),p_session:tm.id}).then(function(res){
+    BUSY=false;
+    if(res.error) return toast(res.error,"bad");
+    if(tm.pausedAt){ tm.pausedTotal=(tm.pausedTotal||0)+(Date.now()-tm.pausedAt); }
+    tm.pausedAt=null; setTimer(tm); refresh();
   }).catch(function(){BUSY=false;toast("مشكلة في الاتصال","bad");});
 }
 function stopSession(){
@@ -1616,7 +1646,7 @@ function viewOwnerPlayer(id){
         (s.ended_at?(" ← "+fmtDT(s.ended_at)):"")+"</span><span class='sdt'>يوم "+s.day_no+"</span></div>"+
         "<div class='srow' style='margin-top:4px'><b>"+(s.minutes||0)+" دقيقة · "+egp(s.money||0)+" جنيه</b><span>"+badges+"</span></div>"+
         (s.notes?("<div class='snote'>"+esc(s.notes)+"</div>"):"<div class='muted' style='font-size:12px;margin-top:4px'>مفيش ملاحظات.</div>")+
-        (s.proof?("<div class='sproof'><img class='thb' src='"+s.proof+"' alt='صورة الجلسة'></div>"):"")+
+        (s.proof?("<div class='sproof'><img class='thb' src='"+esc(s.proof)+"' alt='صورة الجلسة'></div>"):"")+
         "</div>";
     });
     h+="</div>";
