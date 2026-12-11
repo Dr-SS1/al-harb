@@ -1344,6 +1344,7 @@ function viewPlayer(){
   var sb=document.getElementById("startBtn"); if(sb) sb.onclick=startSession;
   var stb=document.getElementById("stopBtn"); if(stb) stb.onclick=stopSession;
   var pb2=document.getElementById("pauseBtn"); if(pb2) pb2.onclick=pauseSession;
+  if(timerStart()) startTimerNotice(); else stopTimerNotice();
   var rb2=document.getElementById("resumeBtn"); if(rb2) rb2.onclick=resumeSession;
   var cb=document.getElementById("chanceBtn"); if(cb) cb.onclick=secondChance;
   var ta=document.getElementById("taskAdd");
@@ -1406,6 +1407,52 @@ function viewPlayer(){
   if(newestAttack&&lastEv!==newestAttack){ setTimeout(playAttack,450); store(LASTEV,newestAttack); }
 }
 
+var SILENT_WAV="data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAGAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
+var TICK_AUDIO=null, TICK_TIMER=null;
+function timerText(tm){
+  var pausedMs=(tm.pausedTotal||0)+(tm.pausedAt?Date.now()-tm.pausedAt:0);
+  var sec=Math.max(0,Math.floor((Date.now()-tm.started-pausedMs)/1000)), m=Math.floor(sec/60), s2=sec%60;
+  return (m<10?"0":"")+m+":"+(s2<10?"0":"")+s2;
+}
+function setMediaTitle(txt,paused){
+  try{
+    if(!("mediaSession" in navigator)) return;
+    navigator.mediaSession.metadata=new MediaMetadata({
+      title:(paused?"الجلسة متوقفة · ":"الجلسة شغالة · ")+txt,
+      artist:"الحرب", album:"تايمر المذاكرة",
+      artwork:[{src:"icon-192.png",sizes:"192x192",type:"image/png"}]});
+    navigator.mediaSession.playbackState=paused?"paused":"playing";
+  }catch(e){}
+}
+function startTimerNotice(){
+  try{
+    var tm=timerStart(); if(!tm) return;
+    if(!TICK_AUDIO){ TICK_AUDIO=new Audio(SILENT_WAV); TICK_AUDIO.loop=true; TICK_AUDIO.volume=0; }
+    var pr=TICK_AUDIO.play(); if(pr&&pr.catch) pr.catch(function(){});
+    if("mediaSession" in navigator){
+      try{ navigator.mediaSession.setActionHandler("pause",function(){ pauseSession(); }); }catch(e){}
+      try{ navigator.mediaSession.setActionHandler("play",function(){ resumeSession(); }); }catch(e){}
+    }
+    updateTimerNotice();
+    if(TICK_TIMER) clearInterval(TICK_TIMER);
+    TICK_TIMER=setInterval(updateTimerNotice,1000);
+  }catch(e){}
+}
+function updateTimerNotice(){
+  var tm=timerStart();
+  if(!tm){ stopTimerNotice(); return; }
+  var txt=timerText(tm);
+  setMediaTitle(txt,!!tm.pausedAt);
+  if(document.hidden && notifState()==="granted" && (Date.now()-(window.__lastNotif||0))>9000){
+    window.__lastNotif=Date.now();
+    notify("تايمر المذاكرة · "+txt, tm.pausedAt?"الجلسة متوقفة — كمّلي لما تجهزي":"الجلسة شغالة");
+  }
+}
+function stopTimerNotice(){
+  if(TICK_TIMER){ clearInterval(TICK_TIMER); TICK_TIMER=null; }
+  try{ if(TICK_AUDIO) TICK_AUDIO.pause(); }catch(e){}
+  try{ if("mediaSession" in navigator){ navigator.mediaSession.metadata=null; navigator.mediaSession.playbackState="none"; } }catch(e){}
+}
 function tick(){
   var el=document.getElementById("tmr"); if(!el) return;
   var tm=timerStart(); if(!tm) return;
