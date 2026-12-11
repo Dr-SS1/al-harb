@@ -970,6 +970,29 @@ function ownerCheck(cb){
     OWNER_CHECKED=true; if(cb) cb();
   }).catch(function(){ IS_OWNER=false; store(OK,null); OWNER_CHECKED=true; if(cb) cb(); });
 }
+function timerCardHTML(paused,longMsg){
+  longMsg=longMsg||"";
+  return "<div class='card"+(paused?"":" gold")+"' id='timerCard'><div class='timerbox'><h3>"+(paused?"الجلسة متوقفة":"الجلسة شغالة")+"</h3>"+
+    "<div class='timer"+(paused?"":" live")+"' id='tmr'>00:00</div></div>"+
+    "<p class='muted center' style='margin:2px 0 10px'>"+(paused?"الوقت مش بيتحسب وانت واقف. كمّل من نفس النقطة.":"سيب الموبايل بعيد وذاكر.")+"</p>"+
+    (paused
+      ? "<button id='resumeBtn'>استكمال</button><div style='height:8px'></div><button class='ghost' id='stopBtn'>إنهاء الجلسة</button>"
+      : "<button id='pauseBtn' class='ghost'>إيقاف مؤقت</button><div style='height:8px'></div><button id='stopBtn'>إنهاء الجلسة</button>")+
+    (notifState()!=="granted"?"<div style='height:8px'></div><button class='ghost' id='notifBtn'>فعّل إشعار التايمر</button>":"")+
+    longMsg+"</div>";
+}
+function bindTimerButtons(){
+  var p=document.getElementById("pauseBtn"); if(p) p.onclick=pauseSession;
+  var r=document.getElementById("resumeBtn"); if(r) r.onclick=resumeSession;
+  var st2=document.getElementById("stopBtn"); if(st2) st2.onclick=stopSession;
+  var nb2=document.getElementById("notifBtn"); if(nb2) nb2.onclick=function(){ askNotif(); };
+}
+function paintTimerCard(paused){
+  var el=document.getElementById("timerCard"); if(!el||!el.parentNode) return;
+  var box=document.createElement("div"); box.innerHTML=timerCardHTML(paused,"");
+  el.parentNode.replaceChild(box.firstChild,el);
+  bindTimerButtons();
+}
 function refresh(){
   var t=read(TK); if(!t) return viewJoin();
   rpc("api_state",{p_token:t,p_device:DEV}).then(function(res){
@@ -1224,29 +1247,6 @@ function viewPlayer(){
     warn+="<div class='card'><b>جيشك مات</b><p class='muted'>معاك فرصة تانية واحدة بس في التحدي كله.</p>"+
       "<button class='dark' id='chanceBtn'>استخدم الفرصة التانية</button></div>";
 
-function timerCardHTML(paused,longMsg){
-  longMsg=longMsg||"";
-  return "<div class='card"+(paused?"":" gold")+"' id='timerCard'><div class='timerbox'><h3>"+(paused?"الجلسة متوقفة":"الجلسة شغالة")+"</h3>"+
-    "<div class='timer"+(paused?"":" live")+"' id='tmr'>00:00</div></div>"+
-    "<p class='muted center' style='margin:2px 0 10px'>"+(paused?"الوقت مش بيتحسب وانت واقف. كمّل من نفس النقطة.":"سيب الموبايل بعيد وذاكر.")+"</p>"+
-    (paused
-      ? "<button id='resumeBtn'>استكمال</button><div style='height:8px'></div><button class='ghost' id='stopBtn'>إنهاء الجلسة</button>"
-      : "<button id='pauseBtn' class='ghost'>إيقاف مؤقت</button><div style='height:8px'></div><button id='stopBtn'>إنهاء الجلسة</button>")+
-    (notifState()!=="granted"?"<div style='height:8px'></div><button class='ghost' id='notifBtn'>فعّل إشعار التايمر</button>":"")+
-    longMsg+"</div>";
-}
-function bindTimerButtons(){
-  var p=document.getElementById("pauseBtn"); if(p) p.onclick=pauseSession;
-  var r=document.getElementById("resumeBtn"); if(r) r.onclick=resumeSession;
-  var st2=document.getElementById("stopBtn"); if(st2) st2.onclick=stopSession;
-  var nb2=document.getElementById("notifBtn"); if(nb2) nb2.onclick=function(){ askNotif(); };
-}
-function paintTimerCard(paused){
-  var el=document.getElementById("timerCard"); if(!el||!el.parentNode) return;
-  var box=document.createElement("div"); box.innerHTML=timerCardHTML(paused,"");
-  el.parentNode.replaceChild(box.firstChild,el);
-  bindTimerButtons();
-}
   var timerCard;
   if(p.boss_result){ timerCard=""; }
   else if(tm&&tm.pausedAt){
