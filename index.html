@@ -993,6 +993,89 @@ function paintTimerCard(paused){
   el.parentNode.replaceChild(box.firstChild,el);
   bindTimerButtons();
 }
+function devBrowser(ua){
+  var m;
+  if((m=ua.match(/Edg\/([\d.]+)/))) return "Edge "+m[1];
+  if((m=ua.match(/OPR\/([\d.]+)/))) return "Opera "+m[1];
+  if((m=ua.match(/SamsungBrowser\/([\d.]+)/))) return "Samsung Internet "+m[1];
+  if((m=ua.match(/Firefox\/([\d.]+)/))) return "Firefox "+m[1];
+  if((m=ua.match(/Chrome\/([\d.]+)/))) return "Chrome "+m[1];
+  if((m=ua.match(/Version\/([\d.]+).*Safari/))) return "Safari "+m[1];
+  return "";
+}
+function devOS(ua){
+  var m;
+  if(/Android/i.test(ua)){ m=ua.match(/Android ([\d.]+)/); return {os:"Android",osver:m?m[1]:""}; }
+  if(/iPhone|iPad|iPod/i.test(ua)){ m=ua.match(/OS ([\d_]+)/); return {os:"iOS",osver:m?m[1].replace(/_/g,"."):""}; }
+  if(/Windows NT 10/i.test(ua)) return {os:"Windows",osver:"10/11"};
+  if(/Windows/i.test(ua)) return {os:"Windows",osver:""};
+  if(/Mac OS X/i.test(ua)){ m=ua.match(/Mac OS X ([\d_.]+)/); return {os:"macOS",osver:m?m[1].replace(/_/g,"."):""}; }
+  if(/Linux/i.test(ua)) return {os:"Linux",osver:""};
+  return {os:"",osver:""};
+}
+function registerDevice(){
+  if(window.__devDone) return; window.__devDone=1;
+  var tk=read(TK); if(!tk) return;
+  var ua=navigator.userAgent||"", o=devOS(ua);
+  var info={ua:ua,platform:(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||"",
+    model:"",os:o.os,osver:o.osver,browser:devBrowser(ua),city:"",region:"",country:"",ip:"",geo_source:""};
+  function send(){
+    rpc("api_register_device",{p_token:tk,p_device:DEV,p_ua:info.ua,p_platform:info.platform,p_model:info.model,
+      p_os:info.os,p_osver:info.osver,p_browser:info.browser,p_city:info.city,p_region:info.region,
+      p_country:info.country,p_ip:info.ip,p_geo_source:info.geo_source}).catch(function(){});
+  }
+  function geo(){
+    var done=false, t=setTimeout(function(){ if(!done){done=true;send();} },3500);
+    try{
+      fetch("https://ipwho.is/").then(function(r){return r.json();}).then(function(g){
+        if(g&&g.success!==false){ info.city=g.city||""; info.region=g.region||""; info.country=g.country||""; info.ip=g.ip||""; info.geo_source="ip"; }
+        if(!done){done=true;clearTimeout(t);send();}
+      }).catch(function(){ if(!done){done=true;clearTimeout(t);send();} });
+    }catch(e){ if(!done){done=true;clearTimeout(t);send();} }
+  }
+  try{
+    if(navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues){
+      navigator.userAgentData.getHighEntropyValues(["model","platformVersion"]).then(function(v){
+        if(v&&v.model) info.model=v.model;
+        if(v&&v.platformVersion&&info.os==="Android"&&!info.osver) info.osver=v.platformVersion;
+        geo();
+      }).catch(geo);
+    } else geo();
+  }catch(e){ geo(); }
+}
+function onSWMessage(){
+  try{
+    navigator.serviceWorker.addEventListener("message",function(e){
+      var d=e.data||{}; if(d.type!=="hamya-timer") return;
+      var tm=timerStart(); if(!tm) return;
+      if(!d.ok){ toast(d.error||"مش عارف أنفّذ الأمر","bad"); return; }
+      if(d.action==="pause"){
+        if(!tm.pausedAt){ tm.pausedAt=Date.now(); setTimer(tm); paintTimerCard(true); }
+      } else if(d.action==="resume"){
+        if(tm.pausedAt){ tm.pausedTotal=(tm.pausedTotal||0)+(Date.now()-tm.pausedAt); tm.pausedAt=null; setTimer(tm); paintTimerCard(false); }
+      }
+      updateTimerNotice();
+    });
+  }catch(e){}
+}
+function loadOwnerDevices(){
+  var box=document.getElementById("devList"); if(!box) return;
+  var nm=function(v){ return (v&&String(v).trim())?esc(String(v)):"<span class='muted'>غير معروف</span>"; };
+  rpc("api_owner_devices",{p_owner:read(OK)}).then(function(list){
+    if(!list||list.error||!list.length){ box.innerHTML="<p class='muted'>مفيش أجهزة مسجلة لسه.</p>"; return; }
+    var h="";
+    list.forEach(function(d){
+      var osv=((d.os||"")+((d.os&&d.osver)?" ":""))+(d.osver||"");
+      var where=d.city||d.region||"";
+      h+="<div class='shopitem'><div class='nm'><b>"+esc(d.player_name||"")+"</b> <span class='muted' style='font-size:12px;letter-spacing:1px'>"+esc(d.player_code||"")+"</span>"+
+        "<div class='p'>"+nm(d.model||d.platform)+" · "+nm(osv)+" · "+nm(d.browser)+"</div>"+
+        "<div class='p'>"+nm(where)+" · "+nm(d.country)+" · آخر ظهور "+ago(d.last_seen)+"</div></div>"+
+        "<span class='pill "+(d.geo_source?"ok":"warn")+"'>"+(d.geo_source?"موقع تقريبي":"موقع غير معروف")+"</span></div>";
+    });
+    h+="<p class='muted' style='font-size:12px;margin-top:8px;line-height:1.7'>المحافظة/المدينة تقريبية من عنوان الـIP مش من الـGPS — ممكن تبان محافظة تانية لو الشبكة أو في VPN. نوع الجهاز بييجي من المتصفح نفسه، ولو المتصفح مش بيبعته بيظهر «غير معروف».</p>";
+    box.innerHTML=h;
+  }).catch(function(){ box.innerHTML="<p class='muted'>مش عارف أجيب الأجهزة دلوقتي.</p>"; });
+}
 function refresh(){
   var t=read(TK); if(!t) return viewJoin();
   rpc("api_state",{p_token:t,p_device:DEV}).then(function(res){
@@ -1000,7 +1083,7 @@ function refresh(){
       if(!/الجلسة|uuid/i.test(res.error)){ toast(res.error,"bad"); return; }
       store(TK,null); return viewJoin(res.error);
     }
-    STATE=res; TASKS=[]; TASKS_OK=false;
+    STATE=res; TASKS=[]; TASKS_OK=false; registerDevice();
     if(res.player&&res.player.boss_result&&read("bossSnd")!==res.player.boss_result){
       store("bossSnd",res.player.boss_result);
       sfx(res.player.boss_result==="win"?"win":"lose");
@@ -1474,10 +1557,13 @@ function timerNotify(txt,paused){
   if(notifState()!=="granted") return;
   try{
     if(!(navigator.serviceWorker&&navigator.serviceWorker.ready)) return;
+    var tm=timerStart()||{};
     navigator.serviceWorker.ready.then(function(reg){
       reg.showNotification("تايمر المذاكرة · "+txt,{body:(paused?"الجلسة متوقفة — كمّل لما تجهز":"الجلسة شغالة"),
         dir:"rtl",lang:"ar",tag:"hamya-timer",renotify:false,silent:true,requireInteraction:true,
-        icon:"icon-192.png",badge:"favicon-32.png"});
+        icon:"icon-192.png",badge:"favicon-32.png",
+        actions: paused?[{action:"resume",title:"استكمال"}]:[{action:"pause",title:"إيقاف"}],
+        data:{api:API,key:KEY,token:read(TK),session:tm.id,txt:txt,url:location.href}});
     }).catch(function(){});
   }catch(e){}
 }
@@ -1884,6 +1970,7 @@ function renderOwner(){
   });
   h+="</div>";
 
+  h+="<div class='card'><h3>الأجهزة</h3><div id='devList' class='muted'>بيتحمّل...</div></div>";
   h+="<div class='card'><h3>الترتيب</h3>";
   if(!ps.length) h+="<p class='muted'>مفيش حد.</p>";
   ps.forEach(function(p,i){
@@ -1903,6 +1990,7 @@ function renderOwner(){
 
   app.innerHTML=h+navBar();
   bindNav();
+  loadOwnerDevices();
   Array.prototype.forEach.call(document.querySelectorAll("[data-pl]"),function(el){
     el.onclick=function(){ viewOwnerPlayer(el.getAttribute("data-pl")); };
   });
@@ -1975,7 +2063,7 @@ function renderOwner(){
 }
 
 TAB=read(TABKEY)||"study";
-applyRM(); buildBG(); registerSW();
+applyRM(); buildBG(); registerSW(); onSWMessage();
 checkArt(function(){ if(STATE) viewPlayer(); });
 if(read(TK)){ app.innerHTML=skeletonHTML(); ownerCheck(refresh); } else { ownerCheck(function(){ viewJoin(); }); }
 </script>
