@@ -1707,15 +1707,20 @@ function viewOwnerPlayer(id){
     h+="<div class='card'><h3>الجلسات</h3>";
     if(!ss.length) h+="<p class='muted'>مفيش جلسات لسه.</p>";
     ss.forEach(function(s){
-      var badges="";
-      if(s.forgot) badges+="<span class='pill warn'>جلسة منسية</span> ";
-      if(s.long) badges+="<span class='pill ok'>جلسة طويلة</span> ";
-      if(!s.ended_at) badges+="<span class='pill warn'>مفتوحة</span> ";
+      var badges="", cx=(s.status==="canceled");
+      if(cx) badges+="<span class='pill bad'>ملغية</span> ";
+      else{
+        if(s.forgot) badges+="<span class='pill warn'>جلسة منسية</span> ";
+        if(s.long) badges+="<span class='pill ok'>جلسة طويلة</span> ";
+        if(!s.ended_at) badges+="<span class='pill warn'>مفتوحة</span> ";
+      }
       h+="<div class='sess'><div class='srow'><span class='sdt'>"+fmtDT(s.started_at)+
         (s.ended_at?(" ← "+fmtDT(s.ended_at)):"")+"</span><span class='sdt'>يوم "+s.day_no+"</span></div>"+
         "<div class='srow' style='margin-top:4px'><b>"+(s.minutes||0)+" دقيقة · "+egp(s.money||0)+" جنيه</b><span>"+badges+"</span></div>"+
         (s.notes?("<div class='snote'>"+esc(s.notes)+"</div>"):"<div class='muted' style='font-size:12px;margin-top:4px'>مفيش ملاحظات.</div>")+
         (s.proof?("<div class='sproof'><img class='thb' src='"+esc(s.proof)+"' alt='صورة الجلسة'></div>"):"")+
+        (cx?("<div class='muted' style='font-size:12px;margin-top:6px;color:#b42318;font-weight:800'>سبب الإلغاء: "+esc(s.cancel_reason||"")+"</div>")
+           :("<div style='margin-top:8px'><button class='ghost' style='width:auto;padding:6px 12px;font-size:12px' data-cx='"+s.id+"'>إلغاء الجلسة</button></div>"))+
         "</div>";
     });
     h+="</div>";
@@ -1723,6 +1728,31 @@ function viewOwnerPlayer(id){
     document.getElementById("pback").onclick=function(){ viewOwner(); };
     Array.prototype.forEach.call(document.querySelectorAll(".thb"),function(im){
       im.onclick=function(){ openProof(im.getAttribute("src")); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cx]"),function(b){
+      b.onclick=function(){
+        var sid=b.getAttribute("data-cx");
+        var box=document.createElement("div");
+        box.style.marginTop="8px";
+        box.innerHTML="<select id='cxSel' style='padding:9px 10px;font-size:13px;margin-bottom:8px'>"+
+          "<option value='غش'>غش</option><option value='صورة غير واضحة'>صورة غير واضحة</option>"+
+          "<option value='مفيش ملاحظات'>مفيش ملاحظات</option><option value='سبب تاني'>سبب تاني</option></select>"+
+          "<input id='cxTxt' placeholder='تفاصيل السبب (اختياري)' style='margin-bottom:8px'>"+
+          "<div style='display:flex;gap:8px'><button class='dark' id='cxGo' style='flex:1;width:auto'>تأكيد الإلغاء</button>"+
+          "<button class='ghost' id='cxNo' style='flex:1;width:auto'>رجوع</button></div>";
+        b.parentNode.replaceChild(box,b);
+        box.querySelector("#cxNo").onclick=function(){ viewOwnerPlayer(id); };
+        box.querySelector("#cxGo").onclick=function(){
+          var reason=box.querySelector("#cxSel").value;
+          var extra=(box.querySelector("#cxTxt").value||"").trim();
+          if(extra) reason = (reason==="سبب تاني") ? extra : (reason+" — "+extra);
+          if(!confirm("متأكدة إنك تلغي الجلسة؟ الدقايق والفلوس هتتشال من رصيد اللاعب، والجلسة هتفضل ظاهرة بعلامة ملغية.")) return;
+          rpc("api_owner_cancel_session",{p_owner:read(OK),p_session:sid,p_reason:reason}).then(function(res){
+            if(res.error) return toast(res.error,"bad");
+            toast("اتلغت الجلسة","ok"); viewOwnerPlayer(id);
+          }).catch(function(){toast("مشكلة في الاتصال","bad");});
+        };
+      };
     });
   }).catch(function(){ toast("مشكلة في الاتصال","bad"); });
 }
