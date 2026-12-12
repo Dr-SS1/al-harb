@@ -1076,6 +1076,49 @@ function loadOwnerDevices(){
     box.innerHTML=h;
   }).catch(function(){ box.innerHTML="<p class='muted'>مش عارف أجيب الأجهزة دلوقتي.</p>"; });
 }
+function fmtHrs(h){
+  h=Number(h)||0;
+  if(h<24) return (Math.round(h*10)/10)+" ساعة";
+  var d=Math.round(h/24*10)/10;
+  return d+" يوم";
+}
+function foodCard(p){
+  var st=(STATE&&STATE.settings)||{};
+  var fp=Number(st.food_price||20), sol=Number(p.soldiers||0);
+  var left=Number(p.fed_hours_left||0);
+  var pct=Math.round((p.hunger_pct!=null?p.hunger_pct:1)*100);
+  var lvl=p.hunger_level||"";
+  var status = left>0 ? ("جيشك شبعان · فاضل "+fmtHrs(left)+" والأكل يخلص") : ("جيشك جعان من "+Math.round(Number(p.hunger_hours||0))+" ساعة");
+  var warn;
+  if(lvl==="جوع خفيف") warn="قوة الدفاع 75% والترقية مقفولة.";
+  else if(lvl==="جوع شديد") warn="قوة الدفاع 50% وجندي بيفر كل 6 ساعات.";
+  else if(lvl==="هلاك") warn="جندي بيموت كل 6 ساعات! اطعمه حالا.";
+  else warn="قوة الدفاع كاملة.";
+  var opts=[[12,"لقمة نجاة"],[24,"وجبة يوم"],[48,"وجبة يومين"],[72,"وجبة 3 أيام"]];
+  var h="<div class='card' id='foodCard'><h3>أكل الجيش</h3>"+
+    "<p class='muted' style='margin:0 0 6px;font-weight:800;color:var(--ink)'>"+esc(status)+"</p>"+
+    "<p class='muted' style='margin:0 0 10px'>"+esc(warn)+" · قوة "+pct+"%</p>";
+  if(sol<=0){
+    h+="<p class='muted'>مفيش جنود تعزمهم دلوقتي.</p></div>";
+    return h;
+  }
+  opts.forEach(function(o){
+    var cost=Math.round(sol*fp*(o[0]/24));
+    h+="<div class='shopitem'><div class='nm'><b>"+o[1]+"</b><div class='p'>يصمد "+o[0]+" ساعة · "+egp(cost)+" جنيه للجيش كله</div></div>"+
+      "<button class='buy' style='width:auto;padding:8px 12px;font-size:13px' data-feed='"+o[0]+"'>اطعم</button></div>";
+  });
+  h+="<p class='muted' style='font-size:12px;margin-top:8px;line-height:1.7'>السعر "+fp+" جنيه للجندي في اليوم. لو الأكل خلص: بعد 36 ساعة الجنود بيفروا واحد كل 6 ساعات، وبعد 48 ساعة بيموتوا. الشراء بيضيف على الوقت الباقي.</p></div>";
+  return h;
+}
+function feedArmy(hrs){
+  if(BUSY) return; BUSY=true;
+  rpc("api_feed",{p_token:read(TK),p_hours:hrs}).then(function(res){
+    BUSY=false;
+    if(!res||res.error) return toast((res&&res.error)||"مش عارف","bad");
+    sfx("coin"); toast("اتعزم الجيش · دفعت "+egp(res.paid)+" جنيه","ok");
+    refresh();
+  }).catch(function(){ BUSY=false; toast("مشكلة في الاتصال","bad"); });
+}
 function refresh(){
   var t=read(TK); if(!t) return viewJoin();
   rpc("api_state",{p_token:t,p_device:DEV}).then(function(res){
@@ -1414,14 +1457,14 @@ function viewPlayer(){
 
   var hrs=Math.max(0,Math.round((new Date(new Date().setHours(24,0,0,0))-new Date())/3600000));
   var hold=p.food_due>0?Math.floor(p.money/p.food_due):0;
-  var kingdom=attackBanner(p)+stats+
+  var kingdom=attackBanner(p)+stats+foodCard(p)+
     "<div class='card'><h3>الموارد</h3>"+
       krow("الفلوس",egp(p.money)+" جنيه")+
       krow("الجنود",p.soldiers)+
       krow("أكل النهاردة",egp(p.food_due)+" جنيه")+
       krow("قوة الدفاع",egp(p.defense))+"</div>"+
     "<div class='card'><h3>العدادات</h3>"+
-      krow("الأكل بيتخصم","بعد "+hrs+" ساعة")+
+      krow("الأكل","إنت اللي بتشتريه من كارت أكل الجيش تحت")+
       krow("الجيش يصمد",p.food_due>0?(hold+" يوم"):"من غير حد")+"</div>"+
     "<div class='card'><h3>أنواع الهجمات</h3>"+
       "<p class='muted' style='margin:0 0 6px'><b style='color:#C1121F'>معلن:</b> موعده هو العدّاد الأحمر — بييجي آخر اليوم، فتستعد قبلها.</p>"+
@@ -1455,6 +1498,10 @@ function viewPlayer(){
     sndb.textContent=v?"\uD83D\uDD07":"\uD83D\uDD0A"; if(!v)sfx("tap"); };
   var out=document.getElementById("outBtn");
   if(out) out.onclick=function(){ if(confirm("هتخرج؟ بياناتك محفوظة، بترجع بالكود.")){store(TK,null);setTimer(null);SESSION=null;TASKS=[];TASKS_OK=false;viewJoin();} };
+  Array.prototype.forEach.call(document.querySelectorAll("[data-feed]"),function(b){
+    b.onclick=function(){ feedArmy(+b.getAttribute("data-feed")); };
+  });
+  var fg=document.getElementById("foodGo"); if(fg) fg.onclick=function(){ TAB="kingdom"; store(TABKEY,"kingdom"); refresh(); };
   var sb=document.getElementById("startBtn"); if(sb) sb.onclick=startSession;
   var stb=document.getElementById("stopBtn"); if(stb) stb.onclick=stopSession;
   var pb2=document.getElementById("pauseBtn"); if(pb2) pb2.onclick=pauseSession;
@@ -1609,11 +1656,15 @@ function hungerCard(p){
   else if(lvl==="هلاك"){ cls="bad"; pill="warn"; note="جندي بيموت كل 6 ساعات. لازم أكل حالا."; }
   var when = hrs<1 ? "لسه بياكل دلوقتي" : ("آخر أكل قبل "+hrs+" ساعة");
   var col = cls==="ok" ? "var(--teal)" : (cls==="warn" ? "var(--gold)" : "var(--red)");
+  var left=Number(p.fed_hours_left||0);
+  var what = left>0 ? ("فاضل "+fmtHrs(left)+" والأكل يخلص") : "مفيش أكل — لازم تعزمه";
   return "<div class='card hcard "+cls+"'>"+
     "<div class='row'><div><b>الجوع</b><div class='muted'>"+when+"</div></div>"+
       "<span class='pill "+pill+"'>"+esc(lvl)+" · قوة "+pctv+"%</span></div>"+
     "<div class='bar' style='margin-top:8px'><i style='width:"+pctv+"%;background:"+col+"'></i></div>"+
-    "<p class='muted' style='margin:6px 0 0'>"+note+"</p></div>";
+    "<p class='muted' style='margin:6px 0 0'>"+note+"</p>"+
+    "<p class='muted' style='margin:6px 0 0;font-weight:800;color:var(--ink)'>"+esc(what)+"</p>"+
+    "<button class='ghost' id='foodGo' style='margin-top:8px'>شوف الأكل وأطعم الجيش</button></div>";
 }
 function duaCard(tm){
   var after=null;
