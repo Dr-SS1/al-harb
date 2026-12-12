@@ -1119,6 +1119,29 @@ function feedArmy(hrs){
     refresh();
   }).catch(function(){ BUSY=false; toast("مشكلة في الاتصال","bad"); });
 }
+function lockedScreen(p){
+  return "<div class='card' style='margin-top:24px;text-align:center;border:2px solid #b42318;padding:22px'>"+
+    "<div style='font-size:52px'>\uD83D\uDD12</div>"+
+    "<h1 style='margin:8px 0;color:#ffd3d6'>الحساب مقفول</h1>"+
+    "<p class='muted' style='line-height:1.9;margin:0 0 6px'>"+esc(p.lock_reason||"خلصت الفرصتين.")+"</p>"+
+    "<p class='muted' style='line-height:1.9'>مش هتقدر تلعب تاني. كلم الأونر عشان يفتحلك الحساب أو يشيله.</p>"+
+    "<button class='ghost' id='outBtn2' style='margin-top:14px'>خروج</button></div>";
+}
+function showDeathModal(p){
+  var second=(Number(p.chances_used)||0)>=1;
+  var w=document.createElement("div");
+  w.style.cssText="position:fixed;inset:0;background:rgba(10,8,18,.86);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px";
+  w.innerHTML="<div style='background:#1b1830;border:2px solid #b42318;border-radius:20px;padding:22px;max-width:420px;text-align:center;color:#fff;box-shadow:0 18px 60px rgba(0,0,0,.6)'>"+
+    "<div style='font-size:46px'>\u2694\uFE0F</div>"+
+    "<h2 style='margin:8px 0;color:#ffd3d6;font-size:26px'>جيشك مات كله</h2>"+
+    "<p style='color:#ded9ee;line-height:1.9;margin:0 0 16px;font-weight:700'>"+(second
+      ? "استخدمت فرصتك التانية وضاعت. الأونر بس اللي يقدر يفتحلك الحساب تاني."
+      : "دي فرصتك التانية — رجعنالك جنديين وتبدأ من جديد. لو الجيش مات تاني الحساب هيتقفل.")+"</p>"+
+    "<button id='deathOk' style='width:100%'>فهمت</button></div>";
+  document.body.appendChild(w);
+  var ok=document.getElementById("deathOk");
+  if(ok) ok.onclick=function(){ w.remove(); rpc("api_mark_death_seen",{p_token:read(TK)}).catch(function(){}); };
+}
 function refresh(){
   var t=read(TK); if(!t) return viewJoin();
   rpc("api_state",{p_token:t,p_device:DEV}).then(function(res){
@@ -1349,6 +1372,12 @@ function accountView(p){
 function viewPlayer(){
   if(!STATE){ if(read(TK)) return refresh(); return viewJoin("ادخل بكود الدعوة عشان تشوف صفحة اللعب"); }
   var s=STATE,p=s.player,st=s.settings;
+  if(p.locked){
+    app.innerHTML=lockedScreen(p);
+    var ob=document.getElementById("outBtn2");
+    if(ob) ob.onclick=function(){ store(TK,null); setTimer(null); SESSION=null; viewJoin(); };
+    return;
+  }
   var nw=NEWITEM; NEWITEM=null;
   var tm=timerStart();
   var pct=Math.min(100,Math.round((p.day_no/st.days)*100));
@@ -1507,6 +1536,7 @@ function viewPlayer(){
   var pb2=document.getElementById("pauseBtn"); if(pb2) pb2.onclick=pauseSession;
   var nb=document.getElementById("notifBtn"); if(nb) nb.onclick=function(){ askNotif(); };
   if(timerStart()) startTimerNotice(); else stopTimerNotice();
+  if(p.death_seen===false) showDeathModal(p);
   var rb2=document.getElementById("resumeBtn"); if(rb2) rb2.onclick=resumeSession;
   var cb=document.getElementById("chanceBtn"); if(cb) cb.onclick=secondChance;
   var ta=document.getElementById("taskAdd");
@@ -1826,19 +1856,22 @@ function viewOwner(){
     OWNER=res;
     rpc("api_owner_session_counts",{p_owner:ot}).then(function(c){
       SCOUNT={}; (c&&c.length?c:[]).forEach(function(r){ SCOUNT[r.player_id]=Number(r.n)||0; });
-      rpc("api_owner_teams",{p_owner:ot}).then(function(t){
-        TEAMS=(t&&!t.error)?t:{open:false,teams:[],players:[]};
-        renderOwner();
+      rpc("api_owner_locks",{p_owner:ot}).then(function(lk){
+        LOCKS={}; (lk&&!lk.error?lk:[]).forEach(function(x){ LOCKS[x.id]=x; });
+        rpc("api_owner_teams",{p_owner:ot}).then(function(t){
+          TEAMS=(t&&!t.error)?t:{open:false,teams:[],players:[]};
+          renderOwner();
       }).catch(function(){TEAMS={open:false,teams:[],players:[]};renderOwner();});
     }).catch(function(){
       rpc("api_owner_teams",{p_owner:ot}).then(function(t){
         TEAMS=(t&&!t.error)?t:{open:false,teams:[],players:[]};
         renderOwner();
       }).catch(function(){TEAMS={open:false,teams:[],players:[]};renderOwner();});
+      });
     });
   }).catch(function(){toast("مشكلة في الاتصال","bad");});
 }
-var SCOUNT={};
+var SCOUNT={}; var LOCKS={};
 function fmtDT(v){
   if(!v) return "—";
   var d=new Date(v); if(isNaN(d.getTime())) return "—";
@@ -1890,9 +1923,19 @@ function viewOwnerPlayer(id){
         "</div>";
     });
     h+="</div>";
+    if(LOCKS[id]&&LOCKS[id].locked){
+      h+="<div class='card'><h3>الحساب مقفول</h3><p class='muted' style='line-height:1.8'>"+esc(LOCKS[id].lock_reason||"خلص الفرصتين.")+"</p><button class='dark' id='unlockPl'>فتح الحساب ومنح فرصة جديدة</button></div>";
+    }
     h+="<div class='card' id='delCard'><h3>حذف اللاعب</h3><p class='muted' style='font-size:13px;line-height:1.7'>حذف نهائي: اللاعب نفسه وكل جلساته وأحداثه وأجهزته وسجلات أيامه. الكود بتاعه يرجع متاح للاستخدام. مفيش رجوع بعد التأكيد.</p><button class='dark' id='delPl' style='background:#b42318'>حذف اللاعب</button></div>";
     app.innerHTML=h+navBar(); bindNav();
     document.getElementById("pback").onclick=function(){ viewOwner(); };
+    var ub=document.getElementById("unlockPl");
+    if(ub) ub.onclick=function(){
+      rpc("api_owner_unlock_player",{p_owner:ot,p_player:id}).then(function(r){
+        if(!r||r.error) return toast((r&&r.error)||"مش عارف","bad");
+        toast("اتفتح الحساب","ok"); viewOwner();
+      }).catch(function(){ toast("مشكلة في الاتصال","bad"); });
+    };
     document.getElementById("delPl").onclick=function(){
       var card=document.getElementById("delCard");
       function errMsg(e){ try{ var j=JSON.parse(e.message); if(j&&j.message) return j.message; }catch(_){} return "مشكلة في الاتصال"; }
@@ -1988,7 +2031,7 @@ function renderOwner(){
     h+="<div class='plrow' data-pl='"+p.id+"' style='padding:9px 0;border-bottom:1px solid rgba(0,0,0,.06)'>"+
       "<div class='row'><div><b>"+esc(p.name)+"</b> "+
       "<span class='muted' style='letter-spacing:1px;font-size:12px'>"+esc(p.code||"")+"</span></div>"+
-      "<span class='muted'>"+p.soldiers+" جندي · دفاع "+egp(p.defense)+"</span></div>"+
+      "<span class='muted'>"+((LOCKS[p.id]&&LOCKS[p.id].locked)?"<span class='pill bad' style='margin-inline-end:6px'>مقفول</span>":"")+p.soldiers+" جندي · دفاع "+egp(p.defense)+"</span></div>"+
       "<div class='muted' style='font-size:12px'>فتح "+(p.joined_at?ago(p.joined_at):"—")+
       " · آخر ظهور "+ago(p.last_seen)+" · "+(p.devices||0)+" جهاز · النهاردة "+p.today_minutes+" دقيقة</div>"+
       "<div class='muted' style='font-size:12px;color:var(--gold);font-weight:800'>"+sc+" جلسة · اضغط تشوف التفاصيل</div></div>";
