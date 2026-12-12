@@ -1120,11 +1120,11 @@ function feedArmy(hrs){
   }).catch(function(){ BUSY=false; toast("مشكلة في الاتصال","bad"); });
 }
 function lockedScreen(p){
-  return "<div class='card' style='margin-top:24px;text-align:center;border:2px solid #b42318;padding:22px'>"+
+  return "<div class='card' style='margin-top:24px;text-align:center;border:3px solid #b42318;background:#fff1f1;box-shadow:0 10px 40px rgba(180,35,24,.25);padding:22px'>"+
     "<div style='font-size:52px'>\uD83D\uDD12</div>"+
-    "<h1 style='margin:8px 0;color:#ffd3d6'>الحساب مقفول</h1>"+
-    "<p class='muted' style='line-height:1.9;margin:0 0 6px'>"+esc(p.lock_reason||"خلصت الفرصتين.")+"</p>"+
-    "<p class='muted' style='line-height:1.9'>مش هتقدر تلعب تاني. كلم الأونر عشان يفتحلك الحساب أو يشيله.</p>"+
+    "<h1 style='margin:8px 0;color:#8f1d14;font-size:30px;letter-spacing:.3px'>الحساب مقفول</h1>"+
+    "<p style='color:#7a2a22;font-weight:800;line-height:1.9;margin:0 0 6px'>"+esc(p.lock_reason||"خلصت الفرصتين.")+"</p>"+
+    "<p style='color:#5c1f18;line-height:1.9'>مش هتقدر تلعب تاني. كلم الأونر عشان يفتحلك الحساب أو يشيله.</p>"+
     "<button class='ghost' id='outBtn2' style='margin-top:14px'>خروج</button></div>";
 }
 function showDeathModal(p){
