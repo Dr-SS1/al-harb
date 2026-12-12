@@ -474,6 +474,41 @@ svg{vertical-align:-2px}
 .lbx img{max-width:100%;max-height:100%;border-radius:12px}
 .lbx .x{position:absolute;top:14px;left:14px;width:46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center;background:#fff;color:#14213D;border:0;border-radius:50%;font-weight:900;font-size:20px;line-height:1;box-shadow:0 6px 14px rgba(0,0,0,.35)}
 .plrow{cursor:pointer}
+/* ===== مطعم الجيش ===== */
+.eatMini{margin:6px 0 10px;border-radius:16px;overflow:hidden;background:linear-gradient(#2b1f14,#1b130c);border:1px solid rgba(201,138,43,.5)}
+.eatMiniTop{font-size:12px;font-weight:900;color:#ffd98a;padding:7px 10px 0;text-align:center}
+.eatMiniStage{position:relative;height:104px}
+.eatStage{position:relative;height:170px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 18%,#3d2a16,#1d140c 72%);border:1px solid rgba(201,138,43,.45)}
+.eatTable{position:absolute;left:5%;right:5%;bottom:22px;height:14px;border-radius:8px;background:linear-gradient(#9a6630,#5b3a16);box-shadow:0 8px 20px rgba(0,0,0,.55)}
+.eatRow{position:absolute;left:0;right:0;bottom:34px;display:flex;justify-content:center;align-items:flex-end;gap:8px}
+.eatStage .eatRow{transform:scale(1.3);transform-origin:bottom center}
+.eatStage:before{content:"";position:absolute;top:-46px;left:50%;transform:translateX(-50%);width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,138,.38),rgba(255,214,138,0) 70%);pointer-events:none}
+.sf{position:relative;width:34px;height:52px;animation:bob 1.05s ease-in-out infinite}
+.sf .hd{position:absolute;top:9px;left:7px;width:20px;height:19px;border-radius:50%;background:#e8b78d}
+.sf .hm{position:absolute;top:3px;left:4px;width:26px;height:13px;border-radius:13px 13px 3px 3px;background:#3f5b3a}
+.sf .bd{position:absolute;top:27px;left:5px;width:24px;height:25px;border-radius:7px;background:#4f6d46}
+.sf .mo{position:absolute;top:18px;left:14px;width:7px;height:4px;border-radius:3px;background:#8a4a3a;transform-origin:center}
+.sf .pl{position:absolute;bottom:-7px;left:2px;width:30px;height:9px;border-radius:50%;background:#efe4cf;box-shadow:inset 0 -2px 0 #c9b795}
+.sf .fd{position:absolute;bottom:-4px;left:9px;width:16px;height:8px;border-radius:50% 50% 40% 40%;background:#e0762e;opacity:0;transform:scale(.2)}
+.sf .st{position:absolute;bottom:2px;left:14px;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55);opacity:0}
+.sf.eating .fd{opacity:1;animation:pop .42s ease-out}
+.sf.eating .mo{animation:chew .42s ease-in-out infinite}
+.sf.eating .st{opacity:1;animation:steam 1.5s ease-out infinite}
+.sfMore{align-self:center;font-weight:900;color:#ffd98a;font-size:14px;padding-bottom:14px}
+.eatWrap{position:fixed;inset:0;background:rgba(10,8,16,.93);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px}
+.eatBox{width:100%;max-width:420px;background:linear-gradient(#221a2e,#140f1d);border:2px solid #c98a2b;border-radius:22px;padding:14px;color:#fff;box-shadow:0 24px 70px rgba(0,0,0,.65)}
+.eatTop{text-align:center;font-weight:900;font-size:22px;color:#ffd98a}
+.eatSub{text-align:center;color:#cdc4e4;font-size:13px;font-weight:800;margin:2px 0 10px}
+.eatBarWrap{height:12px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin:12px 0 6px}
+.eatBar{height:100%;width:18%;border-radius:999px;background:linear-gradient(90deg,#e0a02e,#7fd18a);transition:width 1.6s ease-out}
+.eatFoot{text-align:center;color:#e9e2f6;font-size:13px;font-weight:800;line-height:1.7}
+.eatPop{position:absolute;top:12px;left:0;right:0;text-align:center;font-weight:900;color:#9fe0cd;font-size:20px;opacity:0}
+.eatPop.go{animation:rise 1.3s ease-out}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes chew{0%,100%{transform:scaleY(1)}50%{transform:scaleY(2.4)}}
+@keyframes pop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes steam{0%{transform:translateY(0) scale(.6);opacity:.55}100%{transform:translateY(-22px) scale(1.3);opacity:0}}
+@keyframes rise{0%{transform:translateY(14px);opacity:0}25%{opacity:1}100%{transform:translateY(-16px);opacity:0}}
 </style>
 </head>
 <body>
@@ -1082,6 +1117,46 @@ function fmtHrs(h){
   var d=Math.round(h/24*10)/10;
   return d+" يوم";
 }
+function soldierFig(fed,i){
+  var d=(i*130)+"ms";
+  return "<div class='sf"+(fed?" eating":"")+"' style='animation-delay:"+d+"'>"+
+    "<span class='st' style='animation-delay:"+(i*130+320)+"ms'></span>"+
+    "<span class='hm'></span><span class='hd'></span><span class='mo'></span><span class='bd'></span>"+
+    "<span class='pl'></span><span class='fd'></span></div>";
+}
+function eatPreview(sol,fed){
+  var n=Math.min(Number(sol)||0,6), extra=(Number(sol)||0)-n, s="";
+  for(var i=0;i<n;i++) s+=soldierFig(fed,i);
+  return "<div class='eatMini'>"+
+    "<div class='eatMiniTop'>"+(fed?"مطعم الجيش — جيشك بياكل دلوقتي":"مطعم الجيش — الجيش قاعد مستني الأكل")+"</div>"+
+    "<div class='eatMiniStage'><div class='eatTable'></div><div class='eatRow'>"+s+
+    (extra>0?"<div class='sfMore'>+"+extra+"</div>":"")+"</div></div></div>";
+}
+function eatScene(hrs,paid,sol,meal){
+  var n=Math.min(Number(sol)||0,7), extra=(Number(sol)||0)-n, s="";
+  for(var i=0;i<n;i++) s+=soldierFig(true,i);
+  var w=document.createElement("div"); w.className="eatWrap";
+  w.innerHTML="<div class='eatBox'>"+
+    "<div class='eatTop'>مطعم الجيش</div>"+
+    "<div class='eatSub'>"+esc(meal||"وجبة")+" — جيشك قاعد ياكل</div>"+
+    "<div class='eatStage'><div class='eatTable'></div><div class='eatRow'>"+s+
+      (extra>0?"<div class='sfMore'>+"+extra+"</div>":"")+"</div>"+
+      "<div class='eatPop' id='eatPop'>+"+hrs+" ساعة</div></div>"+
+    "<div class='eatBarWrap'><div class='eatBar' id='eatBar'></div></div>"+
+    "<div class='eatFoot' id='eatFoot'>الأكل بيوصل للجنود…</div>"+
+    "<button id='eatOk' style='width:100%;margin-top:10px;opacity:.35;pointer-events:none'>تمام</button></div>";
+  document.body.appendChild(w);
+  var bar=w.querySelector("#eatBar"), foot=w.querySelector("#eatFoot"),
+      pop=w.querySelector("#eatPop"), ok=w.querySelector("#eatOk");
+  setTimeout(function(){ if(bar) bar.style.width="100%"; },260);
+  setTimeout(function(){ if(pop) pop.classList.add("go"); },Math.max(600,n*130));
+  setTimeout(function(){
+    if(foot) foot.innerHTML="دفعت <b>"+egp(paid)+" جنيه</b> · جيشك شبعان لـ <b>"+hrs+" ساعة</b> جاية";
+    if(ok){ ok.style.opacity="1"; ok.style.pointerEvents="auto"; }
+    sfx("win");
+  }, Math.max(1500, n*130+900));
+  if(ok) ok.onclick=function(){ w.remove(); };
+}
 function foodCard(p){
   var st=(STATE&&STATE.settings)||{};
   var fp=Number(st.food_price||20), sol=Number(p.soldiers||0);
@@ -1097,7 +1172,8 @@ function foodCard(p){
   var opts=[[12,"لقمة نجاة"],[24,"وجبة يوم"],[48,"وجبة يومين"],[72,"وجبة 3 أيام"]];
   var h="<div class='card' id='foodCard'><h3>أكل الجيش</h3>"+
     "<p class='muted' style='margin:0 0 6px;font-weight:800;color:var(--ink)'>"+esc(status)+"</p>"+
-    "<p class='muted' style='margin:0 0 10px'>"+esc(warn)+" · قوة "+pct+"%</p>";
+    "<p class='muted' style='margin:0 0 10px'>"+esc(warn)+" · قوة "+pct+"%</p>"+
+    (sol>0?eatPreview(sol,left>0):"");
   if(sol<=0){
     h+="<p class='muted'>مفيش جنود تعزمهم دلوقتي.</p></div>";
     return h;
@@ -1115,8 +1191,9 @@ function feedArmy(hrs){
   rpc("api_feed",{p_token:read(TK),p_hours:hrs}).then(function(res){
     BUSY=false;
     if(!res||res.error) return toast((res&&res.error)||"مش عارف","bad");
-    sfx("coin"); toast("اتعزم الجيش · دفعت "+egp(res.paid)+" جنيه","ok");
-    refresh();
+    var nm={12:"لقمة نجاة",24:"وجبة يوم",48:"وجبة يومين",72:"وجبة 3 أيام"}[hrs]||"وجبة";
+    var solN=(STATE&&STATE.player&&STATE.player.soldiers)||0;
+    sfx("coin"); eatScene(hrs,res.paid,solN,nm); refresh();
   }).catch(function(){ BUSY=false; toast("مشكلة في الاتصال","bad"); });
 }
 function lockedScreen(p){
@@ -2010,14 +2087,17 @@ function renderOwner(){
     "<button class='buy' style='width:auto;padding:8px 14px' id='newCode'>كود جديد</button></div>";
   if(!o.codes.length) h+="<p class='muted'>مفيش أكواد لسه.</p>";
   o.codes.forEach(function(c){
-    var stt=c.active?(c.used?"مستخدم":"متاح"):"مقفول";
-    var cls=c.active?(c.used?"":"ok"):"warn";
-    var who = c.used
-      ? ("استخدمه: "+esc(c.used_by_name||"من غير اسم")+(c.used_by_code&&c.used_by_code!==c.code?" ("+esc(c.used_by_code)+")":""))
+    var stt=c.active?((c.used||own)?"مستخدم":"متاح"):"مقفول";
+    var cls=c.active?((c.used||own)?"":"ok"):"warn";
+    var own=null;
+    (o.players||[]).forEach(function(pp){ if(pp.code&&String(pp.code)===String(c.code)) own=pp; });
+    var isUsed=c.used||!!own;
+    var who = isUsed
+      ? ("استخدمه: "+esc(c.used_by_name||(own&&own.name)||"من غير اسم")+(c.used_by_code&&c.used_by_code!==c.code?" ("+esc(c.used_by_code)+")":""))
       : "لسه ما اتستخدمش";
     h+="<div class='shopitem'><div class='nm'><b style='letter-spacing:2px'>"+esc(c.code)+"</b>"+
-      "<div class='p' style='font-weight:800;color:"+(c.used?"var(--ink)":"var(--dim)")+"'>"+who+"</div>"+
-      "<div class='p'>"+esc(c.note||"بدون اسم")+(c.used_at?" · اتفتح "+ago(c.used_at):"")+"</div></div>"+
+      "<div class='p' style='font-weight:800;color:"+((c.used||own)?"var(--ink)":"var(--dim)")+"'>"+who+"</div>"+
+      "<div class='p'>"+esc(c.note||"بدون اسم")+((c.used_at||(own&&own.joined_at))?" · اتفتح "+ago(c.used_at||(own&&own.joined_at)):"")+"</div></div>"+
       "<span class='pill "+cls+"'>"+stt+"</span>"+
       (c.active?"<button class='buy' style='width:auto;padding:6px 10px;font-size:12px' data-cancel='"+esc(c.code)+"'>اقفل</button>":"")+
       "</div>";
