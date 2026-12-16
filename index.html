@@ -1172,7 +1172,7 @@ function foodCard(p){
   var opts=[[12,"لقمة نجاة"],[24,"وجبة يوم"],[48,"وجبة يومين"],[72,"وجبة 3 أيام"]];
   var h="<div class='card' id='foodCard'><h3>أكل الجيش</h3>"+
     "<p class='muted' style='margin:0 0 6px;font-weight:800;color:var(--ink)'>"+esc(status)+"</p>"+
-    "<p class='muted' style='margin:0 0 10px'>"+esc(warn)+" · قوة "+pct+"%</p>"+
+    "<p class='muted' style='margin:0 0 10px'>"+esc(warn)+" · قوة الدفاع "+pct+"%</p>"+
     (sol>0?eatPreview(sol,left>0):"");
   if(sol<=0){
     h+="<p class='muted'>مفيش جنود تعزمهم دلوقتي.</p></div>";
@@ -1233,11 +1233,31 @@ function refresh(){
       if(res.player.boss_result==="win"){ celebrate("كسبت التحدي","جيشك صمد قصاد البوس"); confetti(34); }
     }
     viewPlayer();
+    syncTimer();
   }).catch(function(){toast("مفيش اتصال بالإنترنت","bad");});
 }
 
 function timerStart(){try{return JSON.parse(read(TMR)||"null");}catch(e){return null;}}
 function setTimer(o){store(TMR,o?JSON.stringify(o):null);}
+/* السيرفر هو مصدر الحقيقة للتايمر: أي إيقاف/استكمال من الإشعارات بيتزامن هنا */
+var SYNCING=false;
+function syncTimer(cb){
+  var t=read(TK); if(!t){ setTimer(null); if(cb)cb(); return; }
+  if(SYNCING) return; SYNCING=true;
+  rpc("api_open_session",{p_token:t}).then(function(res){
+    SYNCING=false;
+    if(!res||res.error){ if(cb)cb(); return; }
+    var s=res.session;
+    if(!s){ setTimer(null); paintTimerCard(false); if(cb)cb(); return; }
+    var cur=timerStart();
+    if(cur&&cur.id===s.id&&!!cur.pausedAt===(s.status==="paused")){ if(cb)cb(); return; }
+    setTimer({id:s.id,started:new Date(s.started_at).getTime(),
+      pausedTotal:(s.paused_seconds||0)*1000,
+      pausedAt:(s.status==="paused"&&s.paused_at)?new Date(s.paused_at).getTime():null});
+    paintTimerCard(s.status==="paused");
+    if(cb)cb();
+  }).catch(function(){ SYNCING=false; if(cb)cb(); });
+}
 
 /* ===== شاشة اللاعب ===== */
 function krow(a,b){return "<div class='krow'><span>"+a+"</span><b>"+b+"</b></div>";}
@@ -1754,23 +1774,26 @@ function tick(){
 }
 
 function hungerCard(p){
-  var lvl=p.hunger_level||(p.hunger_days>0?"جوع خفيف":"شبعان");
-  var pctv=Math.round((p.hunger_pct!=null?p.hunger_pct:1)*100);
-  var hrs=Math.round(p.hunger_hours||0);
-  var note="الجيش شبعان وقوته كاملة.", cls="ok", pill="ok";
-  if(lvl==="جوع خفيف"){ cls="warn"; pill="warn"; note="قوته 75% والترقية مقفولة لحد ما ياكل."; }
-  else if(lvl==="جوع شديد"){ cls="bad"; pill="warn"; note="قوته 50% وجندي بيفر كل 6 ساعات."; }
-  else if(lvl==="هلاك"){ cls="bad"; pill="warn"; note="جندي بيموت كل 6 ساعات. لازم أكل حالا."; }
-  var when = hrs<1 ? "لسه بياكل دلوقتي" : ("آخر أكل قبل "+hrs+" ساعة");
-  var col = cls==="ok" ? "var(--teal)" : (cls==="warn" ? "var(--gold)" : "var(--red)");
-  var left=Number(p.fed_hours_left||0);
-  var what = left>0 ? ("فاضل "+fmtHrs(left)+" والأكل يخلص") : "مفيش أكل — لازم تعزمه";
+  var left=Number(p.fed_hours_left||0), fed=left>0;
+  var hrs=Math.round(Number(p.hunger_hours||0));
+  var defPct=Math.round((p.hunger_pct!=null?p.hunger_pct:1)*100);
+  var cls=fed?(defPct>=100?"ok":"warn"):(defPct>=100?"warn":"bad");
+  var pill=cls==="ok"?"ok":"warn";
+  var state=fed?"شبعان":"جعان";
+  var line=fed?("فاضل "+fmtHrs(left)+" والأكل يخلص"):("مفيش أكل من "+hrs+" ساعة");
+  var note;
+  if(fed) note="قوة الدفاع "+defPct+"% · الجيش مش محتاج أكل دلوقتي.";
+  else if(defPct>=100) note="الأكل خلص بس قوة الدفاع لسه "+defPct+"% — بعد 36 ساعة من غير أكل القوة تبدأ تنزل.";
+  else if(defPct>=75) note="قوة الدفاع "+defPct+"% والترقية مقفولة لحد ما ياكل.";
+  else if(defPct>=50) note="قوة الدفاع "+defPct+"% وجندي بيفر كل 6 ساعات.";
+  else note="قوة الدفاع "+defPct+"% — جندي بيموت كل 6 ساعات. لازم أكل حالا.";
+  var col=defPct>=100?"var(--teal)":(defPct>=50?"var(--gold)":"var(--red)");
   return "<div class='card hcard "+cls+"'>"+
-    "<div class='row'><div><b>الجوع</b><div class='muted'>"+when+"</div></div>"+
-      "<span class='pill "+pill+"'>"+esc(lvl)+" · قوة "+pctv+"%</span></div>"+
-    "<div class='bar' style='margin-top:8px'><i style='width:"+pctv+"%;background:"+col+"'></i></div>"+
+    "<div class='row'><div><b>الأكل</b><div class='muted'>"+esc(line)+"</div></div>"+
+      "<span class='pill "+pill+"'>"+state+"</span></div>"+
+    "<div class='muted' style='margin-top:8px;font-size:12px'>قوة الدفاع "+defPct+"%</div>"+
+    "<div class='bar' style='margin-top:4px'><i style='width:"+defPct+"%;background:"+col+"'></i></div>"+
     "<p class='muted' style='margin:6px 0 0'>"+note+"</p>"+
-    "<p class='muted' style='margin:6px 0 0;font-weight:800;color:var(--ink)'>"+esc(what)+"</p>"+
     "<button class='ghost' id='foodGo' style='margin-top:8px'>شوف الأكل وأطعم الجيش</button></div>";
 }
 function duaCard(tm){
@@ -2111,7 +2134,13 @@ function renderOwner(){
     h+="<div class='plrow' data-pl='"+p.id+"' style='padding:9px 0;border-bottom:1px solid rgba(0,0,0,.06)'>"+
       "<div class='row'><div><b>"+esc(p.name)+"</b> "+
       "<span class='muted' style='letter-spacing:1px;font-size:12px'>"+esc(p.code||"")+"</span></div>"+
-      "<span class='muted'>"+((LOCKS[p.id]&&LOCKS[p.id].locked)?"<span class='pill bad' style='margin-inline-end:6px'>مقفول</span>":"")+p.soldiers+" جندي · دفاع "+egp(p.defense)+"</span></div>"+
+      "<span class='muted'>"+p.soldiers+" جندي · دفاع "+egp(p.defense)+"</span></div>"+
+      ((LOCKS[p.id]&&LOCKS[p.id].locked)
+        ? ("<div class='row' style='margin-top:6px;gap:8px'><span class='pill bad'>مقفول · خلص فرصتينه (٢/٢)</span>"+
+           "<button class='dark' style='width:auto;padding:8px 12px;font-size:12px' data-unlock='"+p.id+"'>فك القفل وتفعيل الحساب</button></div>"+
+           "<div class='muted' style='font-size:11px'>اتقفل "+(LOCKS[p.id].locked_at?ago(LOCKS[p.id].locked_at):"—")+" · "+esc(LOCKS[p.id].lock_reason||"")+"</div>")
+        : ((LOCKS[p.id]&&Number(LOCKS[p.id].chances_used)>0) ? "<div style='margin-top:4px'><span class='pill warn'>فرصة أخيرة (١/٢)</span></div>" : ""))+
+
       "<div class='muted' style='font-size:12px'>فتح "+(p.joined_at?ago(p.joined_at):"—")+
       " · آخر ظهور "+ago(p.last_seen)+" · "+(p.devices||0)+" جهاز · النهاردة "+p.today_minutes+" دقيقة</div>"+
       "<div class='muted' style='font-size:12px;color:var(--gold);font-weight:800'>"+sc+" جلسة · اضغط تشوف التفاصيل</div></div>";
@@ -2185,6 +2214,17 @@ function renderOwner(){
       }).catch(function(){toast("مشكلة في الاتصال","bad");});
     };
   });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-unlock]"),function(b){
+    b.onclick=function(){
+      var pid=b.getAttribute("data-unlock");
+      if(!confirm("تفك القفل وتفعّل الحساب؟ هيرجع له فرصتين وجيش جديد.")) return;
+      b.disabled=true;
+      rpc("api_owner_unlock_player",{p_owner:read(OK),p_player:pid}).then(function(r){
+        if(r&&r.error){ b.disabled=false; return toast(r.error,"bad"); }
+        toast("اتفك القفل واتفعّل الحساب","ok"); viewOwner();
+      }).catch(function(){ b.disabled=false; toast("مشكلة في الاتصال","bad"); });
+    };
+  });
   var tOpenBtn=document.getElementById("tOpen");
   if(tOpenBtn) tOpenBtn.onclick=function(){
     rpc("api_owner_teams_open",{p_owner:read(OK),p_open:!TM.open}).then(function(res){
@@ -2238,6 +2278,7 @@ function renderOwner(){
 
 TAB=read(TABKEY)||"study";
 applyRM(); buildBG(); registerSW(); onSWMessage();
+document.addEventListener("visibilitychange",function(){ if(!document.hidden&&read(TK)) syncTimer(); });
 checkArt(function(){ if(STATE) viewPlayer(); });
 if(read(TK)){ app.innerHTML=skeletonHTML(); ownerCheck(refresh); } else { ownerCheck(function(){ viewJoin(); }); }
 </script>
