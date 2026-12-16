@@ -1172,7 +1172,7 @@ function foodCard(p){
   var opts=[[12,"لقمة نجاة"],[24,"وجبة يوم"],[48,"وجبة يومين"],[72,"وجبة 3 أيام"]];
   var h="<div class='card' id='foodCard'><h3>أكل الجيش</h3>"+
     "<p class='muted' style='margin:0 0 6px;font-weight:800;color:var(--ink)'>"+esc(status)+"</p>"+
-    "<p class='muted' style='margin:0 0 10px'>"+esc(warn)+" · قوة الدفاع "+pct+"%</p>"+
+    "<p class='muted' style='margin:0 0 10px'>"+(warn==="قوة الدفاع كاملة."?"":esc(warn)+" · ")+"قوة الدفاع "+pct+"%</p>"+
     (sol>0?eatPreview(sol,left>0):"");
   if(sol<=0){
     h+="<p class='muted'>مفيش جنود تعزمهم دلوقتي.</p></div>";
@@ -1217,7 +1217,9 @@ function showDeathModal(p){
     "<button id='deathOk' style='width:100%'>فهمت</button></div>";
   document.body.appendChild(w);
   var ok=document.getElementById("deathOk");
-  if(ok) ok.onclick=function(){ w.remove(); rpc("api_mark_death_seen",{p_token:read(TK)}).catch(function(){}); };
+  if(ok) ok.onclick=function(){ w.remove();
+    try{ if(STATE&&STATE.player) STATE.player.death_seen=true; }catch(e){}
+    rpc("api_mark_death_seen",{p_token:read(TK)}).catch(function(){}); };
 }
 function refresh(){
   var t=read(TK); if(!t) return viewJoin();
