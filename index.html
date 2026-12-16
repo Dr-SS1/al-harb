@@ -1221,6 +1221,26 @@ function showDeathModal(p){
     try{ if(STATE&&STATE.player) STATE.player.death_seen=true; }catch(e){}
     rpc("api_mark_death_seen",{p_token:read(TK)}).catch(function(){}); };
 }
+function viewSeason(s){
+  var before=s.phase==="before";
+  var st=s.start?String(s.start).slice(0,10):"", en=s.end?String(s.end).slice(0,10):"";
+  var ar=function(d){ if(!d) return ""; var p=d.split("-"); return p[2]+"/"+p[1]+"/"+p[0]; };
+  var line = before
+    ? ("الموسم بيفتح "+ar(st)+(s.days_to_start!=null?(" — فاضل "+s.days_to_start+" يوم"):""))
+    : ("الموسم قفل يوم "+ar(en)+". شكرًا لكل اللي لعب.");
+  app.innerHTML="<div class='wrap'><div class='card gold' style='text-align:center;margin-top:26px'>"+
+    "<div style='font-size:54px'>"+(before?"\u23F3":"\uD83C\uDFC1")+"</div>"+
+    "<h1 style='margin:8px 0'>"+(before?"الموسم لسه ما بدأش":"الموسم خلص")+"</h1>"+
+    "<p class='muted' style='line-height:1.9;font-weight:800'>"+esc(line)+"</p>"+
+    "<p class='muted' style='line-height:1.9'>"+(before?"استنى الجمعة ١٨ ديسمبر — اللعبة هتفتح لوحدها.":"مفيش لعب جديد لحد الموسم اللي جاي.")+"</p>"+
+    "</div></div>";
+}
+function seasonGate(cb){
+  rpc("api_season",{}).then(function(s){
+    if(s&&s.phase&&s.phase!=="live"){ return viewSeason(s); }
+    cb();
+  }).catch(function(){ cb(); });
+}
 function refresh(){
   var t=read(TK); if(!t) return viewJoin();
   rpc("api_state",{p_token:t,p_device:DEV}).then(function(res){
@@ -2282,7 +2302,7 @@ TAB=read(TABKEY)||"study";
 applyRM(); buildBG(); registerSW(); onSWMessage();
 document.addEventListener("visibilitychange",function(){ if(!document.hidden&&read(TK)) syncTimer(); });
 checkArt(function(){ if(STATE) viewPlayer(); });
-if(read(TK)){ app.innerHTML=skeletonHTML(); ownerCheck(refresh); } else { ownerCheck(function(){ viewJoin(); }); }
+seasonGate(function(){ if(read(TK)){ app.innerHTML=skeletonHTML(); ownerCheck(refresh); } else { ownerCheck(function(){ viewJoin(); }); } });
 </script>
 </body>
 </html>
