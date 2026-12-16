@@ -1797,6 +1797,12 @@ function tick(){
 
 function hungerCard(p){
   var left=Number(p.fed_hours_left||0), fed=left>0;
+  if(Number(p.soldiers||0)<=0&&!fed){
+    return "<div class='card hcard'><div class='row'><div><b>الأكل</b><div class='muted'>لسه مفيش جيش</div></div>"+
+      "<span class='pill'>من غير جيش</span></div>"+
+      "<p class='muted' style='margin:8px 0 0;line-height:1.9'>ابدأ جلسة مذاكرة، والفلوس اللي تكسبها تشتري بيها جنود من تاب الجيش — وبعدها هتحتاج تأكلهم من تاب المملكة.</p>"+
+      "<button class='ghost' id='foodGo' style='margin-top:8px'>شوف الأكل</button></div>";
+  }
   var hrs=Math.round(Number(p.hunger_hours||0));
   var defPct=Math.round((p.hunger_pct!=null?p.hunger_pct:1)*100);
   var cls=fed?(defPct>=100?"ok":"warn"):(defPct>=100?"warn":"bad");
