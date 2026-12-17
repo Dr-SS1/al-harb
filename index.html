@@ -478,6 +478,8 @@ svg{vertical-align:-2px}
 .eatMini{margin:6px 0 10px;border-radius:16px;overflow:hidden;background:linear-gradient(#2b1f14,#1b130c);border:1px solid rgba(201,138,43,.5)}
 .eatMiniTop{font-size:12px;font-weight:900;color:#ffd98a;padding:7px 10px 0;text-align:center}
 .eatMiniStage{position:relative;height:104px}
+.eatEmpty{position:absolute;left:0;right:0;bottom:34px;text-align:center;color:#e8d9b8;font-weight:800;font-size:12px;line-height:1.7}
+.eatEmpty span{color:#b9a888;font-weight:700;font-size:11px}
 .eatStage{position:relative;height:170px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 18%,#3d2a16,#1d140c 72%);border:1px solid rgba(201,138,43,.45)}
 .eatTable{position:absolute;left:5%;right:5%;bottom:22px;height:14px;border-radius:8px;background:linear-gradient(#9a6630,#5b3a16);box-shadow:0 8px 20px rgba(0,0,0,.55)}
 .eatRow{position:absolute;left:0;right:0;bottom:34px;display:flex;justify-content:center;align-items:flex-end;gap:8px}
@@ -1125,12 +1127,15 @@ function soldierFig(fed,i){
     "<span class='pl'></span><span class='fd'></span></div>";
 }
 function eatPreview(sol,fed){
-  var n=Math.min(Number(sol)||0,6), extra=(Number(sol)||0)-n, s="";
+  var tot=Number(sol)||0, n=Math.min(tot,6), extra=tot-n, s="";
   for(var i=0;i<n;i++) s+=soldierFig(fed,i);
+  var top = tot<=0 ? "مطعم الجيش — لسه مفيش جنود" : (fed?"مطعم الجيش — جيشك بياكل دلوقتي":"مطعم الجيش — الجيش قاعد مستني الأكل");
+  var row = tot<=0
+    ? "<div class='eatEmpty'>مفيش جنود على الطربيزة لسه<br><span>اشتري جنود من تاب الجيش وابعتهم ياكلوا هنا</span></div>"
+    : ("<div class='eatRow'>"+s+(extra>0?"<div class='sfMore'>+"+extra+"</div>":"")+"</div>");
   return "<div class='eatMini'>"+
-    "<div class='eatMiniTop'>"+(fed?"مطعم الجيش — جيشك بياكل دلوقتي":"مطعم الجيش — الجيش قاعد مستني الأكل")+"</div>"+
-    "<div class='eatMiniStage'><div class='eatTable'></div><div class='eatRow'>"+s+
-    (extra>0?"<div class='sfMore'>+"+extra+"</div>":"")+"</div></div></div>";
+    "<div class='eatMiniTop'>"+top+"</div>"+
+    "<div class='eatMiniStage'><div class='eatTable'></div>"+row+"</div></div>";
 }
 function eatScene(hrs,paid,sol,meal){
   var n=Math.min(Number(sol)||0,7), extra=(Number(sol)||0)-n, s="";
@@ -1173,7 +1178,7 @@ function foodCard(p){
   var h="<div class='card' id='foodCard'><h3>أكل الجيش</h3>"+
     "<p class='muted' style='margin:0 0 6px;font-weight:800;color:var(--ink)'>"+esc(status)+"</p>"+
     "<p class='muted' style='margin:0 0 10px'>"+(warn==="قوة الدفاع كاملة."?"":esc(warn)+" · ")+"قوة الدفاع "+pct+"%</p>"+
-    (sol>0?eatPreview(sol,left>0):"");
+    eatPreview(sol,left>0);
   if(sol<=0){
     h+="<p class='muted'>مفيش جنود تعزمهم دلوقتي.</p></div>";
     return h;
