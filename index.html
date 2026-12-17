@@ -1640,7 +1640,7 @@ function viewPlayer(){
     }).catch(function(){});
   }
 
-  app.innerHTML="<div class='page'>"+head+body+(TAB==="study"?nightReport(p,s):"")+navBar()+"</div>";
+  app.innerHTML="<div class='page'>"+head+warn+body+(TAB==="study"?nightReport(p,s):"")+navBar()+"</div>";
 
   if(p&&!p.boss_result) startAlarm(); else stopAlarm();
   var sndb=document.getElementById("sndBtn");
