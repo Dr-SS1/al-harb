@@ -1522,9 +1522,6 @@ function viewPlayer(){
   var warn="";
   if(p.boss_result==="win") warn="<div class='card gold'><b style='color:var(--gold2)'>🏆 كسبت التحدي</b><p class='muted' style='margin:4px 0 0'>جيشك صمد قصاد البوس.</p></div>";
   if(p.boss_result==="lose") warn="<div class='card'><b style='color:#ffb9a8'>انتهى التحدي</b><p class='muted' style='margin:4px 0 0'>البوس كان أقوى من جيشك.</p></div>";
-  if(!p.boss_result && p.soldiers===0 && p.day_no>1 && !p.second_chance_used)
-    warn+="<div class='card'><b>جيشك مات</b><p class='muted'>معاك فرصة تانية واحدة بس في التحدي كله.</p>"+
-      "<button class='dark' id='chanceBtn'>استخدم الفرصة التانية</button></div>";
 
   var timerCard;
   if(p.boss_result){ timerCard=""; }
@@ -1662,7 +1659,6 @@ function viewPlayer(){
   if(timerStart()) startTimerNotice(); else stopTimerNotice();
   if(p.death_seen===false) showDeathModal(p);
   var rb2=document.getElementById("resumeBtn"); if(rb2) rb2.onclick=resumeSession;
-  var cb=document.getElementById("chanceBtn"); if(cb) cb.onclick=secondChance;
   var ta=document.getElementById("taskAdd");
   if(ta) ta.onclick=function(){
     var inp=document.getElementById("taskIn"); var v=(inp.value||"").trim();
@@ -1956,14 +1952,6 @@ function buy(item){
     setTimeout(function(){ showBought(item); },80);
   }).catch(function(){BUSY=false;toast("مشكلة في الاتصال","bad");});
 }
-function secondChance(){
-  if(!confirm("الفرصة التانية واحدة بس في التحدي كله. متأكد؟")) return;
-  rpc("api_second_chance",{p_token:read(TK)}).then(function(res){
-    if(res.error) return toast(res.error,"bad");
-    STATE=res.state; viewPlayer();
-  }).catch(function(){toast("مشكلة في الاتصال","bad");});
-}
-
 /* ===== الأونر ===== */
 function viewOwnerLogin(){
   app.innerHTML="<div class='center' style='margin:16px 0'><div style='font-size:34px'>🔑</div><h1>لوحة الأونر</h1></div>"+
