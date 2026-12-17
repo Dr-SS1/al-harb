@@ -872,7 +872,15 @@ window.addEventListener("scroll",function(){ if(bgRaf) return; bgRaf=true;
   requestAnimationFrame(function(){ bgRaf=false; bgScroll(); }); },{passive:true});
 
 /* ===== تنبيه الهجوم ===== */
-function hoursToRollover(){ var n=new Date(),e=new Date(n); e.setHours(24,0,0,0); return Math.max(0,(e-n)/3600000); }
+function cairoParts(d){ var p={}; try{ new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Cairo",hour12:false,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}).formatToParts(d).forEach(function(x){p[x.type]=x.value;}); }catch(e){} return p; }
+function hoursToRollover(){
+  var p=cairoParts(new Date());
+  if(p.hour==null){ var n=new Date(),e=new Date(n); e.setHours(24,0,0,0); return Math.max(0,(e-n)/3600000); }
+  var hh=Number(p.hour)%24, mm=Number(p.minute), ss=Number(p.second);
+  var left=(24*3600)-(hh*3600+mm*60+ss);
+  if(left<0) left=0;
+  return left/3600;
+}
 function atkText(){
   var h=hoursToRollover(), hh=Math.floor(h), mm=Math.round((h-hh)*60);
   if(mm===60){ hh++; mm=0; }
