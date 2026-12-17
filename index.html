@@ -1176,7 +1176,7 @@ function foodCard(p){
   var left=Number(p.fed_hours_left||0);
   var pct=Math.round((p.hunger_pct!=null?p.hunger_pct:1)*100);
   var lvl=p.hunger_level||"";
-  var status = left>0 ? ("جيشك شبعان · فاضل "+fmtHrs(left)+" والأكل يخلص") : ("جيشك جعان من "+Math.round(Number(p.hunger_hours||0))+" ساعة");
+  var status = sol<=0 ? "لسه مفيش جيش" : (left>0 ? ("جيشك شبعان · فاضل "+fmtHrs(left)+" والأكل يخلص") : ("جيشك جعان من "+Math.round(Number(p.hunger_hours||0))+" ساعة"));
   var warn;
   if(lvl==="جوع خفيف") warn="قوة الدفاع 75% والترقية مقفولة.";
   else if(lvl==="جوع شديد") warn="قوة الدفاع 50% وجندي بيفر كل 6 ساعات.";
@@ -1185,7 +1185,7 @@ function foodCard(p){
   var opts=[[12,"لقمة نجاة"],[24,"وجبة يوم"],[48,"وجبة يومين"],[72,"وجبة 3 أيام"]];
   var h="<div class='card' id='foodCard'><h3>أكل الجيش</h3>"+
     "<p class='muted' style='margin:0 0 6px;font-weight:800;color:var(--ink)'>"+esc(status)+"</p>"+
-    "<p class='muted' style='margin:0 0 10px'>"+(warn==="قوة الدفاع كاملة."?"":esc(warn)+" · ")+"قوة الدفاع "+pct+"%</p>"+
+    (sol>0?("<p class='muted' style='margin:0 0 10px'>"+(warn==="قوة الدفاع كاملة."?"":esc(warn)+" · ")+"قوة الدفاع "+pct+"%</p>"):"")+
     eatPreview(sol,left>0);
   if(sol<=0){
     h+="<p class='muted'>مفيش جنود تعزمهم دلوقتي.</p></div>";
@@ -1806,7 +1806,7 @@ function tick(){
 
 function hungerCard(p){
   var left=Number(p.fed_hours_left||0), fed=left>0;
-  if(Number(p.soldiers||0)<=0&&!fed){
+  if(Number(p.soldiers||0)<=0){
     return "<div class='card hcard'><div class='row'><div><b>الأكل</b><div class='muted'>لسه مفيش جيش</div></div>"+
       "<span class='pill'>من غير جيش</span></div>"+
       "<p class='muted' style='margin:8px 0 0;line-height:1.9'>ابدأ جلسة مذاكرة، والفلوس اللي تكسبها تشتري بيها جنود من تاب الجيش — وبعدها هتحتاج تأكلهم من تاب المملكة.</p>"+
