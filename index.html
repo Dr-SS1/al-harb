@@ -888,10 +888,13 @@ function atkText(){
 }
 function attackBanner(p){
   if(p.boss_result) return "";
+  var ds=Number(p.defend_streak||0), prog=ds%3, show=(ds>0?(prog===0?3:prog):0);
+  var sline="<div style='margin-top:8px;font-weight:800;font-size:13px;color:#3a2b12'>"+
+    (ds>0?("صمدت "+show+" من ٣"+(ds>=3?(" · إجمالي "+ds+" صمود"):"")):"لسه ما صمدتش ولا مرة — ٣ صمود ورا بعض بيدّوك سلاح")+"</div>";
   return "<div class='card atk'><div class='row'><div style='display:flex;align-items:center;gap:10px'>"+
     "<div style='font-size:30px;line-height:1'>\u26A0\uFE0F</div>"+
     "<div><div class='atklbl'>الهجوم الجاي</div><div class='atkbig' id='atkbig'>"+atkText()+"</div></div>"+
-    "</div><div class='atkdot'></div></div></div>";
+    "</div><div class='atkdot'></div></div>"+sline+"</div>";
 }
 var ATKT=null;
 function startAtkClock(){
@@ -1389,6 +1392,9 @@ function battleScene(day,p){
     "<div class='bresult' id='bres'><div class='bcard'><b>"+(win?"الجيش صمد":"الجيش اتكسر")+"</b>"+
     "<div class='bnum'>هجوم "+egp(day.attack_power)+" قصاد دفاع "+egp(day.defense_power)+"</div>"+
     (lost?"<div class='bnum'>خسرت "+lost+" جندي</div>":"<div class='bnum'>مخسرتش ولا جندي</div>")+
+    (((day.prisoners>0)||day.loot)?("<div class='bnum' style='color:#7ee0c2'>"+
+      (day.prisoners>0?("أسرت "+day.prisoners+" جندي"):"")+((day.prisoners>0&&day.loot)?" · ":"")+
+      (day.loot?("غنمت "+day.loot):"")+"</div>"):"")+
     "<div style='margin-top:12px'><button id='bok' class='cta' style='padding:13px'>تمام</button></div></div></div>"+
     "<button id='bskip'>تخطي</button></div>";
   var wrap=document.createElement("div"); wrap.innerHTML=h;
@@ -1442,6 +1448,9 @@ function nightReport(p,s){
       (d.attacks?("<div class='muted'>هجوم "+egp(d.attack_power)+" قصاد دفاع "+egp(d.defense_power)+" — "+
         (d.result==="win"?"صمدت":"خسرت "+(d.soldiers_lost||0)+" جندي")+"</div>")
         :"<div class='muted'>مفيش هجوم النهاردة.</div>")+
+      (((d.prisoners>0)||d.loot)?("<div class='muted' style='color:#0f7a5f;font-weight:800'>"+
+        (d.prisoners>0?("أسرت "+d.prisoners+" جندي"):"")+((d.prisoners>0&&d.loot)?" · ":"")+
+        (d.loot?("غنمت "+d.loot):"")+"</div>"):"")+
       "</div>";
   });
   h+="<button id='nightOk'>تمام، نبدأ</button></div></div>";
