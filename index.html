@@ -925,14 +925,27 @@ function notify(title,body){
   }catch(e){ return false; }
 }
 function askNotif(){
-  if(!notifSupported()){ store("hamya_notif","unsupported"); toast("المتصفح ده مش بيدعم الإشعارات","bad"); viewPlayer(); return; }
-  Notification.requestPermission().then(function(r){
+  if(!notifSupported()){
+    store("hamya_notif","unsupported");
+    toast(inAppBrowser()?"الإشعارات مش شغالة جوه تطبيقات زي واتساب — افتح اللينك في كروم":"المتصفح ده مش بيدعم الإشعارات","bad");
+    viewPlayer(); return;
+  }
+  if(Notification.permission==="denied"){
+    toast("الإذن مرفوض من إعدادات المتصفح: دوس على 🔒 جنب العنوان ← الإشعارات ← سماح","bad");
+    return;
+  }
+  var go=function(){ Notification.requestPermission().then(function(r){
     store("hamya_notif", r==="granted"?"granted":"denied");
     if(r==="granted"){ registerSW(); sfx("win"); toast("تم تفعيل الإشعارات","ok");
       notify("الإشعارات اتفعلت","هنبعتلك تنبيه قبل الهجوم ولما الأكل يخلص."); }
     else { sfx("err"); toast("الإشعارات مرفوضة — هنبهك جوه الصفحة","bad"); }
     viewPlayer();
   }).catch(function(){ store("hamya_notif","denied"); viewPlayer(); });
+  };
+  try{
+    if(navigator.serviceWorker&&navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(go).catch(go);
+    else go();
+  }catch(e){ go(); }
 }
 var NT={};
 function scheduleNotifs(){
@@ -949,6 +962,26 @@ function scheduleNotifs(){
     var left=3600000-(Date.now()-tm.started);
     NT.ses=setTimeout(function(){ notify("الجلسة شغالة من ساعة","خلصها وسجّلها بصورة وملاحظات عشان تتحسب."); },Math.max(5000,left));
   }
+}
+var DEFERRED_INSTALL=null;
+try{ window.addEventListener("beforeinstallprompt",function(e){ e.preventDefault(); DEFERRED_INSTALL=e; var b=document.getElementById("installBtn"); if(b){ b.disabled=false; } }); window.addEventListener("appinstalled",function(){ DEFERRED_INSTALL=null; }); }catch(e){}
+function isStandalone(){ try{ return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true; }catch(e){ return false; } }
+function inAppBrowser(){ try{ return /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Twitter|Snapchat|MicroMessenger|TikTok|GSA\//i.test(navigator.userAgent||""); }catch(e){ return false; } }
+function isIOS(){ try{ return /iPhone|iPad|iPod/i.test(navigator.userAgent||"")||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1); }catch(e){ return false; } }
+function installCard(){
+  if(isStandalone()) return "";
+  if(inAppBrowser())
+    return "<div class='card'><div class='row'><div><b>ثبّت اللعبة</b><div class='muted'>إنت فاتح اللعبة جوه تطبيق (واتساب/انستجرام). التثبيت مش شغال من هنا.</div></div></div>"+
+      "<p class='muted' style='margin:6px 0 10px'>انسخ اللينك وافتحه في كروم أو سفاري، وبعدها ثبّتها من قائمة المتصفح.</p>"+
+      "<button class='ghost' id='copyLinkBtn' style='width:auto;padding:8px 14px;font-size:13px'>انسخ اللينك</button></div>";
+  if(DEFERRED_INSTALL)
+    return "<div class='card'><div class='row'><div><b>ثبّت اللعبة</b><div class='muted'>تبقى أيقونة على الشاشة وتفتح من غير المتصفح.</div></div></div>"+
+      "<button id='installBtn' style='margin-top:10px'>ثبّت اللعبة</button></div>";
+  if(isIOS())
+    return "<div class='card'><div class='row'><div><b>ثبّت اللعبة</b><div class='muted'>على الآيفون مفيش زرار تثبيت.</div></div></div>"+
+      "<p class='muted' style='margin:6px 0 0;line-height:1.9'>افتح اللعبة في سفاري ← زرار المشاركة (المربع اللي فوقه سهم) ← «إضافة إلى الشاشة الرئيسية».</p></div>";
+  return "<div class='card'><div class='row'><div><b>ثبّت اللعبة</b><div class='muted'>تبقى أيقونة على الشاشة وتفتح على طول.</div></div></div>"+
+    "<p class='muted' style='margin:6px 0 0;line-height:1.9'>من قائمة المتصفح (التلات نقط) ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». لو مش لاقيها، افتح اللينك في كروم.</p></div>";
 }
 function notifCard(){
   var st=notifState();
@@ -1282,11 +1315,15 @@ var SYNCING=false;
 function syncTimer(cb){
   var t=read(TK); if(!t){ setTimer(null); if(cb)cb(); return; }
   if(SYNCING) return; SYNCING=true;
-  rpc("api_open_session",{p_token:t}).then(function(res){
+  var cur0=timerStart();
+  var pre=(cur0&&cur0.pending&&!cur0.id)
+    ? rpc("api_start_session",{p_token:t,p_started_at:new Date(cur0.started).toISOString()}).catch(function(){return null;})
+    : Promise.resolve(null);
+  pre.then(function(){ return rpc("api_open_session",{p_token:t}); }).then(function(res){
     SYNCING=false;
     if(!res||res.error){ if(cb)cb(); return; }
     var s=res.session;
-    if(!s){ setTimer(null); paintTimerCard(false); if(cb)cb(); return; }
+    if(!s){ var c0=timerStart(); if(c0&&c0.pending){ if(cb)cb(); return; } setTimer(null); paintTimerCard(false); if(cb)cb(); return; }
     var cur=timerStart();
     if(cur&&cur.id===s.id&&!!cur.pausedAt===(s.status==="paused")){ if(cb)cb(); return; }
     setTimer({id:s.id,started:new Date(s.started_at).getTime(),
@@ -1516,6 +1553,7 @@ function accountView(p){
     h+="</div>";
   }
   h+="<div id='teamsBox'></div>";
+  h+=installCard();
   h+=notifCard();
   h+="<div class='card'><div class='row'><div><b>تقليل الحركة</b><div class='muted'>لو الحركة كتير عليك</div></div>"+
      "<button class='ghost' style='width:auto;padding:8px 14px;font-size:13px' id='rmBtn'>"+(REDUCED()?"مقفول":"شغال")+"</button></div></div>";
@@ -1684,6 +1722,8 @@ function viewPlayer(){
   var stb=document.getElementById("stopBtn"); if(stb) stb.onclick=stopSession;
   var pb2=document.getElementById("pauseBtn"); if(pb2) pb2.onclick=pauseSession;
   var nb=document.getElementById("notifBtn"); if(nb) nb.onclick=function(){ askNotif(); };
+  var ib=document.getElementById("installBtn"); if(ib) ib.onclick=function(){ if(!DEFERRED_INSTALL){ toast("مش متاح دلوقتي — جرّب من قائمة المتصفح","bad"); return; } DEFERRED_INSTALL.prompt(); DEFERRED_INSTALL.userChoice.then(function(){ DEFERRED_INSTALL=null; }).catch(function(){}); };
+  var cb2=document.getElementById("copyLinkBtn"); if(cb2) cb2.onclick=function(){ try{ navigator.clipboard.writeText(location.origin+location.pathname); toast("اتنسخ اللينك","ok"); }catch(e){ toast("مش قادر أنسخ — اختار اللينك من العنوان","bad"); } };
   if(timerStart()) startTimerNotice(); else stopTimerNotice();
   if(p.death_seen===false) showDeathModal(p);
   var rb2=document.getElementById("resumeBtn"); if(rb2) rb2.onclick=resumeSession;
@@ -1870,6 +1910,7 @@ function duaCard(tm){
 function startSession(){
   try{ sessionStorage.removeItem("duaAfter"); }catch(e){}
   if(BUSY) return; BUSY=true;
+  var t0=Date.now();
   rpc("api_start_session",{p_token:read(TK)}).then(function(res){
     BUSY=false;
     if(res.error) return toast(res.error,"bad");
@@ -1877,7 +1918,13 @@ function startSession(){
       pausedTotal:(res.paused_seconds||0)*1000,
       pausedAt:(res.paused&&res.paused_at)?new Date(res.paused_at).getTime():null});
     refresh();
-  }).catch(function(){BUSY=false;toast("مشكلة في الاتصال","bad");});
+  }).catch(function(){
+    BUSY=false;
+    // النت قطع وقت البدء: بنحفظ البداية محلياً وهتتربط بالسيرفر أول ما يرجع
+    setTimer({id:null,pending:true,started:t0});
+    toast("النت قطع — الجلسة محفوظة وهتتربط أول ما النت يرجع","bad");
+    viewPlayer();
+  });
 }
 function pauseSession(){
   var tm=timerStart(); if(!tm||BUSY) return; BUSY=true;
@@ -2327,7 +2374,9 @@ function renderOwner(){
 
 TAB=read(TABKEY)||"study";
 applyRM(); buildBG(); registerSW(); onSWMessage();
-document.addEventListener("visibilitychange",function(){ if(!document.hidden&&read(TK)) syncTimer(); });
+document.addEventListener("visibilitychange",function(){ if(!document.hidden&&read(TK)){ refresh(); } });
+window.addEventListener("online",function(){ if(read(TK)){ refresh(); } });
+window.addEventListener("offline",function(){ toast("النت قطع — الجلسة شغالة وهتتحفظ لما يرجع","bad"); });
 checkArt(function(){ if(STATE) viewPlayer(); });
 seasonGate(function(){ if(read(TK)){ app.innerHTML=skeletonHTML(); ownerCheck(refresh); } else { ownerCheck(function(){ viewJoin(); }); } });
 </script>
