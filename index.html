@@ -934,7 +934,7 @@ function askNotif(){
     toast("الإذن مرفوض من إعدادات المتصفح: دوس على 🔒 جنب العنوان ← الإشعارات ← سماح","bad");
     return;
   }
-  var go=function(){ Notification.requestPermission().then(function(r){
+  var go=function(){ registerSW(); Notification.requestPermission().then(function(r){
     store("hamya_notif", r==="granted"?"granted":"denied");
     if(r==="granted"){ registerSW(); sfx("win"); toast("تم تفعيل الإشعارات","ok");
       notify("الإشعارات اتفعلت","هنبعتلك تنبيه قبل الهجوم ولما الأكل يخلص."); }
@@ -942,10 +942,7 @@ function askNotif(){
     viewPlayer();
   }).catch(function(){ store("hamya_notif","denied"); viewPlayer(); });
   };
-  try{
-    if(navigator.serviceWorker&&navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(go).catch(go);
-    else go();
-  }catch(e){ go(); }
+  try{ go(); }catch(e){}
 }
 var NT={};
 function scheduleNotifs(){
