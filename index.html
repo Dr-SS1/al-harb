@@ -2201,8 +2201,9 @@ function renderOwner(){
 
   h+="<div class='card'><div class='row'><h3>أكواد الدعوة</h3>"+
     "<button class='buy' style='width:auto;padding:8px 14px' id='newCode'>كود جديد</button></div>";
-  if(!o.codes.length) h+="<p class='muted'>مفيش أكواد لسه.</p>";
-  o.codes.forEach(function(c){
+  var actCodes=(o.codes||[]).filter(function(c){ return c.active; });
+  if(!actCodes.length) h+="<p class='muted'>مفيش أكواد شغالة.</p>";
+  actCodes.forEach(function(c){
     var own=null;
     (o.players||[]).forEach(function(pp){ if(pp.code&&String(pp.code)===String(c.code)) own=pp; });
     var isUsed=!!(c.used||c.used_by_name||own);
