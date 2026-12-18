@@ -1495,6 +1495,17 @@ function accountView(p){
       "<b>"+(weekly?(r.minutes+" دقيقة هذا الأسبوع"):(r.soldiers+" جندي · "+r.minutes+" د"))+"</b></div>";
   });
   h+="</div>";
+  var ab=(b.absent||[]);
+  if(ab.length){
+    h+="<div class='card'><div class='row'><h3 style='margin:0'>غايبين</h3><span class='muted'>"+ab.length+"</span></div>"+
+      "<p class='muted' style='margin:6px 0 8px;line-height:1.8'>من غير جلسة من ٣ أيام. حساباتهم لسه موجودة، وأول ما يعملوا جلسة يرجعوا للترتيب.</p>";
+    ab.forEach(function(r){
+      h+="<div class='krow' style='"+(r.me?"background:#fff7e0;border-radius:10px;padding:8px 6px":"")+"'>"+
+        "<span>"+esc(r.name)+(r.me?" (انت)":"")+"</span>"+
+        "<b>"+(r.soldiers||0)+" جندي · "+(r.minutes||0)+" د</b></div>";
+    });
+    h+="</div>";
+  }
   h+="<div id='teamsBox'></div>";
   h+=notifCard();
   h+="<div class='card'><div class='row'><div><b>تقليل الحركة</b><div class='muted'>لو الحركة كتير عليك</div></div>"+
