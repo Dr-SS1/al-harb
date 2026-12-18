@@ -1,11 +1,41 @@
-// خدمة الحرب — إشعارات + قابلية التثبيت
-// مفيش كاش خالص: كل طلب بيتم من الشبكة عشان التحديثات توصل على طول
-self.addEventListener('install', function(e){ self.skipWaiting(); });
-self.addEventListener('activate', function(e){ e.waitUntil(self.clients.claim()); });
+// خدمة الحرب — إشعارات + تثبيت + فتح من غير نت
+// الشبكة الأول دايمًا (عشان التحديثات توصل)، والكاش بديل بس لما النت يقطع
+var C = 'hamya-v1';
+var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon.svg', './favicon-32.png', './apple-touch-icon.png'];
+
+self.addEventListener('install', function(e){
+  self.skipWaiting();
+  e.waitUntil(caches.open(C).then(function(c){ return Promise.all(SHELL.map(function(u){ return c.add(new Request(u,{cache:'reload'})).catch(function(){}); })); }));
+});
+
+self.addEventListener('activate', function(e){
+  e.waitUntil(caches.keys().then(function(ks){
+    return Promise.all(ks.filter(function(k){ return k !== C; }).map(function(k){ return caches.delete(k); }));
+  }).then(function(){ return self.clients.claim(); }));
+});
 
 self.addEventListener('fetch', function(e){
   if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request));
+  var u;
+  try { u = new URL(e.request.url); } catch(err) { return; }
+  if (u.origin !== location.origin) return;
+
+  if (e.request.mode === 'navigate') {
+    e.respondWith(fetch(e.request).then(function(r){
+      var cp = r.clone();
+      caches.open(C).then(function(c){ c.put('./index.html', cp); }).catch(function(){});
+      return r;
+    }).catch(function(){
+      return caches.match('./index.html').then(function(m){ return m || caches.match('./'); });
+    }));
+    return;
+  }
+
+  e.respondWith(fetch(e.request).then(function(r){
+    var cp = r.clone();
+    caches.open(C).then(function(c){ c.put(e.request, cp); }).catch(function(){});
+    return r;
+  }).catch(function(){ return caches.match(e.request); }));
 });
 
 self.addEventListener('push', function(e){
