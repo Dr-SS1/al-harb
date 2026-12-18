@@ -890,7 +890,7 @@ function attackBanner(p){
   if(p.boss_result) return "";
   var ds=Number(p.defend_streak||0), prog=ds%3, show=(ds>0?(prog===0?3:prog):0);
   var sline="<div style='margin-top:8px;font-weight:800;font-size:13px;color:#3a2b12'>"+
-    (ds>0?("صمدت "+show+" من ٣"+(ds>=3?(" · إجمالي "+ds+" صمود"):"")):"لسه ما صمدتش ولا مرة — ٣ صمود ورا بعض بيدّوك سلاح")+"</div>";
+    (ds>0?("صمدت "+show+" من 3"+(ds>=3?(" · إجمالي "+ds+" صمود"):"")):"لسه ما صمدتش ولا مرة — 3 صمود ورا بعض بيدّوك سلاح")+"</div>";
   return "<div class='card atk'><div class='row'><div style='display:flex;align-items:center;gap:10px'>"+
     "<div style='font-size:30px;line-height:1'>\u26A0\uFE0F</div>"+
     "<div><div class='atklbl'>الهجوم الجاي</div><div class='atkbig' id='atkbig'>"+atkText()+"</div></div>"+
