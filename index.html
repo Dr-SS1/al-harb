@@ -886,6 +886,26 @@ function atkText(){
   if(mm===60){ hh++; mm=0; }
   return "بعد "+hh+" ساعة"+(mm?(" و"+mm+" دقيقة"):"");
 }
+function nowCard(){
+  return "<div class='card' id='nowCard'><div class='row'><h3 style='margin:0'>شغالين دلوقتي</h3>"+
+    "<span class='muted' id='nowCount'></span></div>"+
+    "<div id='nowBox' class='muted' style='margin-top:6px'>بيتحمّل…</div></div>";
+}
+function loadNow(){
+  var box=document.getElementById('nowBox'); if(!box) return;
+  rpc("api_now",{p_token:read(TK)}).then(function(r){
+    var b=document.getElementById('nowBox'); if(!b) return;
+    var c=document.getElementById('nowCount');
+    var n=(r&&r.count)||0;
+    var list=r&&r.list;
+    if(c) c.textContent=n?(n+" بيذاكروا"):"";
+    if(!n){ b.innerHTML="<b>مفيش حد بيذاكر دلوقتي — خليكي أول واحدة.</b>"; return; }
+    if(!list||!list.length){ b.innerHTML="<b>"+n+" بيذاكروا دلوقتي — خليكي معاهم.</b>"; return; }
+    b.innerHTML=list.map(function(x){
+      return "<div class='krow'><span>"+esc(x.name)+"</span><b>"+(x.minutes||0)+" دقيقة</b></div>";
+    }).join("");
+  }).catch(function(){});
+}
 function attackBanner(p){
   if(p.boss_result) return "";
   var ds=Number(p.defend_streak||0), prog=ds%3, show=(ds>0?(prog===0?3:prog):0);
@@ -1687,7 +1707,7 @@ function viewPlayer(){
   if(TAB==="kingdom") body=kingdom;
   else if(TAB==="army") body=sceneSVG(p,nw)+army+shop;
   else if(TAB==="account") body=accountView(p);
-  else body=welcome(p)+attackBanner(p)+hungerCard(p)+duaCard(tm)+timerCard+tasksCard(p)+today+days;
+  else body=welcome(p)+attackBanner(p)+nowCard()+hungerCard(p)+duaCard(tm)+timerCard+tasksCard(p)+today+days;
   if(TAB==="account"&&!BOARD){ loadBoard(function(){viewPlayer();}); }
   if(TAB==="account"){
     rpc("api_teams",{p_token:read(TK)}).then(function(res){
@@ -1704,6 +1724,7 @@ function viewPlayer(){
   }
 
   app.innerHTML="<div class='page'>"+head+warn+body+(TAB==="study"?nightReport(p,s):"")+navBar()+"</div>";
+  if(TAB==="study") loadNow();
 
   if(p&&!p.boss_result) startAlarm(); else stopAlarm();
   var sndb=document.getElementById("sndBtn");
@@ -2373,6 +2394,7 @@ function renderOwner(){
 TAB=read(TABKEY)||"study";
 applyRM(); buildBG(); registerSW(); onSWMessage();
 document.addEventListener("visibilitychange",function(){ if(!document.hidden&&read(TK)){ refresh(); } });
+setInterval(function(){ try{ if(!document.hidden&&TAB==="study"&&read(TK)) loadNow(); }catch(e){} }, 45000);
 window.addEventListener("online",function(){ if(read(TK)){ refresh(); } });
 window.addEventListener("offline",function(){ toast("النت قطع — الجلسة شغالة وهتتحفظ لما يرجع","bad"); });
 checkArt(function(){ if(STATE) viewPlayer(); });
