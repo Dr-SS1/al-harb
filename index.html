@@ -605,7 +605,7 @@ var NEWITEM=null;
 function countsOf(p){
   return {soldier:+p.soldiers||0,sword:+p.swords||0,spear:+p.spears||0,bow:+p.bows||0,
     shield:+p.shields||0,tower:+p.towers||0,tent:+p.tents||0,hospital:+p.hospitals||0,
-    wall:+p.wall_level||1};
+    wall:+p.wall_level||0};
 }
 function popC(nw,kind,idx){return (nw&&nw.kind===kind&&idx>=(nw.prev||0))?" pop":"";}
 
@@ -717,6 +717,18 @@ function sceneSVG(p,nw){
     g+="<circle cx='394' cy='280' r='2.2' fill='#fde68a'/><circle cx='406' cy='280' r='2.2' fill='#fde68a'/>";
   }
   g+="<rect class='wallshine' x='250' y='"+wallTop+"' width='300' height='"+wallH+"' fill='url(#shineG)'/>";
+  /* السور المشترى: بيتشاف دايمًا قصاد صورة القلعة، وبيقوى كل مستوى */
+  if(c.wall>0){
+    var wl=Math.min(c.wall,6), wh=34+wl*13, wy=300-wh;
+    g+="<g class='walllayer'>";
+    g+="<rect x='196' y='"+wy+"' width='408' height='"+wh+"' rx='6' fill='url(#wallG)' stroke='#c98a2e' stroke-width='3'/>";
+    g+="<rect x='196' y='"+wy+"' width='408' height='"+(wh*0.34).toFixed(1)+"' fill='#fff6dc' opacity='.45'/>";
+    for(var bI=0;bI<12;bI++){ g+="<rect x='"+(202+bI*33)+"' y='"+(wy-12)+"' width='20' height='14' rx='2' fill='#f6c96a' stroke='#c98a2e' stroke-width='2'/>"; }
+    for(var lI=1;lI<=wl;lI++){ g+="<path d='M200 "+(wy+wh-(lI*wh/(wl+1))).toFixed(1)+" h400' stroke='#d99a3e' stroke-width='2' opacity='.45'/>"; }
+    g+="<rect x='356' y='"+(300-Math.min(58,wh*0.62)).toFixed(1)+"' width='88' height='"+Math.min(58,wh*0.62).toFixed(1)+"' rx='4' fill='#8b4513' stroke='#5b2d0a' stroke-width='2.5'/>";
+    g+="<g transform='translate(400,"+(wy-26)+")'><rect x='-62' y='-16' width='124' height='26' rx='13' fill='#3a2506' opacity='.82'/><text x='0' y='2' text-anchor='middle' fill='#ffe9b5' font-size='16' font-weight='bold' font-family='sans-serif'>السور مستوى "+c.wall+"</text></g>";
+    g+="</g>";
+  }
   g+="<g class='torch'><ellipse cx='368' cy='262' rx='5' ry='8' fill='#fb923c'/><ellipse cx='368' cy='259' rx='2.6' ry='4.5' fill='#fde68a'/></g>";
   g+="<g class='torch t2'><ellipse cx='432' cy='262' rx='5' ry='8' fill='#fb923c'/><ellipse cx='432' cy='259' rx='2.6' ry='4.5' fill='#fde68a'/></g>";
   g+="<path d='M400 "+(wallTop-11)+" v-40' stroke='#78350f' stroke-width='2.6'/>";
@@ -1331,13 +1343,14 @@ function seasonGate(cb){
 }
 function refresh(){
   var t=read(TK); if(!t) return viewJoin();
-  if(SESSION){ return; }   // فورم تسجيل الجلسة مفتوح — ماتعملش ريفريش يمسح الصورة والملاحظات
+  if(SESSION){ return; }   // فورم تسجيل الجلسة مفتوح — ماتعملش ريفريش يمسح الفورم (تقرير الليل بيظهر برضه)
   rpc("api_state",{p_token:t,p_device:DEV}).then(function(res){
     if(res.error){
       if(!/الجلسة|uuid/i.test(res.error)){ toast(res.error,"bad"); return; }
       store(TK,null); return viewJoin(res.error);
     }
     STATE=res; TASKS=[]; TASKS_OK=false; registerDevice();
+    if(SESSION){ maybeNight(); }
     if(res.player&&res.player.boss_result&&read("bossSnd")!==res.player.boss_result){
       store("bossSnd",res.player.boss_result);
       sfx(res.player.boss_result==="win"?"win":"lose");
@@ -1516,21 +1529,10 @@ function battleScene(day,p){
   document.getElementById("bok").onclick=end;
   T(end,8200);
 }
-function nightReport(p,s){
-  var seen=Number(read("seenDay")||0);
-  if(!seen){ store("seenDay",String(p.day_no)); return ""; }
-  if(p.day_no<=seen) return "";
+function nightRowsHTML(p,s,seen){
   var rows=(s.days||[]).filter(function(d){return d.day_no>=seen && d.day_no<p.day_no;});
-  var h="<div class='night' id='night'><div class='nightcard'>"+
-    "<div class='center' style='font-size:34px'>\uD83C\uDF19</div>"+
-    "<h2 class='center' style='margin:0 0 2px'>تقارير الليالي</h2>"+
-    "<p class='muted center'>اللي حصل وانت مش موجود</p>";
+  var h="";
   if(!rows.length) h+="<p class='center muted'>مفيش أيام عدت.</p>";
-  var atkRows=rows.filter(function(d){return d.attacks;});
-  if(atkRows.length&&!window.__battlePlayed){
-    window.__battlePlayed=1;
-    setTimeout(function(){ battleScene(atkRows[atkRows.length-1], p); },380);
-  }
   rows.forEach(function(d){
     h+="<div class='card' style='margin:8px 0'><b>يوم "+d.day_no+"</b>"+
       "<div class='muted'>مذاكرة: "+d.studied_minutes+" دقيقة · فلوس: "+egp(d.earned)+" جنيه</div>"+
@@ -1543,8 +1545,33 @@ function nightReport(p,s){
         (d.loot?("غنمت "+d.loot):"")+"</div>"):"")+
       "</div>";
   });
-  h+="<button id='nightOk'>تمام، نبدأ</button></div></div>";
   return h;
+}
+/* تقرير الليالي: بيتفتح لوحده على أي تاب (وحتى لو فورم الجلسة مفتوح) — عشان ما يتوهش */
+function maybeNight(force){
+  if(!STATE) return false;
+  var p=STATE.player, s=STATE;
+  if(!p||p.boss_result) return false;
+  var seen=Number(read("seenDay")||0);
+  if(!seen){ seen=Math.max(1,(p.day_no||1)-1); store("seenDay",String(seen)); }
+  if(!force && (p.day_no||1)<=seen) return false;
+  if(document.getElementById("night")) return true;
+  var rows=(s.days||[]).filter(function(d){return d.day_no>=seen && d.day_no<p.day_no;});
+  if(!rows.length && !force) return false;
+  var wrap=document.createElement("div");
+  wrap.className="night"; wrap.id="night";
+  wrap.innerHTML="<div class='nightcard'>"+
+    "<div class='center' style='font-size:34px'>\uD83C\uDF19</div>"+
+    "<h2 class='center' style='margin:0 0 2px'>تقارير الليالي</h2>"+
+    "<p class='muted center'>اللي حصل وانت مش موجود</p>"+
+    nightRowsHTML(p,s,seen)+
+    "<button id='nightOk'>تمام، نبدأ</button></div>";
+  document.body.appendChild(wrap);
+  var atkRows=rows.filter(function(d){return d.attacks;});
+  if(atkRows.length){ setTimeout(function(){ battleScene(atkRows[atkRows.length-1], p); },380); }
+  var ok=document.getElementById("nightOk");
+  if(ok) ok.onclick=function(){ store("seenDay",String(p.day_no)); sfx("page"); wrap.remove(); };
+  return true;
 }
 function loadBoard(cb){
   rpc("api_board",{p_token:read(TK)}).then(function(r){
@@ -1553,8 +1580,9 @@ function loadBoard(cb){
 }
 function accountView(p){
   var b=BOARD||{board:[],my_rank:null,count:0,week:[],week_rank:null};
-  var weekly=(BTAB==="week");
-  var list=weekly?(b.week||[]):(b.board||[]);
+  var weekly=(BTAB==="week"), daily=(BTAB==="day");
+  var list=daily?(b.day||[]):(weekly?(b.week||[]):(b.board||[]));
+  var tabName=daily?"ترتيب النهاردة":(weekly?"ترتيب الأسبوع":"الترتيب الكلي");
   var gapLine="";
   (function(){
     var idx=-1,i;
@@ -1562,9 +1590,9 @@ function accountView(p){
     if(idx>0){
       var above=list[idx-1], me=list[idx];
       var d=(above.minutes||0)-(me.minutes||0);
-      gapLine="<div class='gap'>فاضل "+(d>0?d:0)+" دقيقة عشان تعدّي "+esc(above.name)+" في "+(weekly?"ترتيب الأسبوع":"الترتيب الكلي")+"</div>";
+      gapLine="<div class='gap'>فاضل "+(d>0?d:0)+" دقيقة عشان تعدّي "+esc(above.name)+" في "+tabName+"</div>";
     } else if(idx===0 && list.length>1){
-      gapLine="<div class='gap'>إنت الأول في "+(weekly?"ترتيب الأسبوع":"الترتيب الكلي")+" دلوقتي.</div>";
+      gapLine="<div class='gap'>إنت الأول في "+tabName+" دلوقتي.</div>";
     }
   })();
   if(!IS_OWNER) gapLine="";
@@ -1574,6 +1602,7 @@ function accountView(p){
     "</div>"+
     "<div class='grid2' style='margin:8px 0 4px'>"+
       "<div class='stat'><b>"+(b.my_rank?"#"+b.my_rank:"—")+"</b><span>ترتيبك الكلي"+(b.count?" من "+b.count:"")+"</span></div>"+
+      "<div class='stat'><b>"+(b.day_rank?"#"+b.day_rank:"—")+"</b><span>ترتيبك النهاردة</span></div>"+
       "<div class='stat'><b>"+(b.week_rank?"#"+b.week_rank:"—")+"</b><span>ترتيبك الأسبوعي</span></div>"+
     "</div>"+gapLine+
     "<div class='card' style='margin-top:8px'>"+
@@ -1583,15 +1612,16 @@ function accountView(p){
 
   h+="<div class='card'><div class='row'><h3 style='margin:0'>الترتيب</h3>"+
     "<div style='display:flex;gap:6px'>"+
-      "<button class='"+(weekly?"dark":"buy")+"' style='width:auto;padding:6px 12px;font-size:12px' data-btab='all'>الكلي</button>"+
-      "<button class='"+(weekly?"buy":"dark")+"' style='width:auto;padding:6px 12px;font-size:12px' data-btab='week'>الأسبوعي</button>"+
+      "<button class='"+((!weekly&&!daily)?"dark":"buy")+"' style='width:auto;padding:6px 12px;font-size:12px' data-btab='all'>الكلي</button>"+
+      "<button class='"+(daily?"dark":"buy")+"' style='width:auto;padding:6px 12px;font-size:12px' data-btab='day'>النهاردة</button>"+
+      "<button class='"+(weekly?"dark":"buy")+"' style='width:auto;padding:6px 12px;font-size:12px' data-btab='week'>الأسبوعي</button>"+
     "</div></div>";
   if(!list.length) h+="<p class='muted' style='margin-top:8px'>لسه محدش دخل غيرك.</p>";
   list.slice(0,10).forEach(function(r){
     var medal=r.rank===1?"\uD83E\uDD47":r.rank===2?"\uD83E\uDD48":r.rank===3?"\uD83E\uDD49":(r.rank+".");
     h+="<div class='krow' style='"+(r.me?"background:#fff7e0;border-radius:10px;padding:8px 6px":"")+"'>"+
       "<span>"+medal+" "+esc(r.name)+(r.me?" (انت)":"")+"</span>"+
-      "<b>"+(weekly?(r.minutes+" دقيقة هذا الأسبوع"):(r.soldiers+" جندي · "+r.minutes+" د"))+"</b></div>";
+      "<b>"+(daily?(r.minutes+" دقيقة النهاردة"):(weekly?(r.minutes+" دقيقة هذا الأسبوع"):(r.soldiers+" جندي · "+r.minutes+" د")))+"</b></div>";
   });
   h+="</div>";
   var ab=(b.absent||[]);
@@ -1759,10 +1789,11 @@ function viewPlayer(){
     }).catch(function(){});
   }
 
-  app.innerHTML="<div class='page'>"+head+warn+body+(TAB==="study"?nightReport(p,s):"")+navBar()+"</div>";
+  app.innerHTML="<div class='page'>"+head+warn+body+navBar()+"</div>";
   if(TAB==="study") loadNow();
 
   if(p&&!p.boss_result) startAlarm(); else stopAlarm();
+  maybeNight();
   var sndb=document.getElementById("sndBtn");
   if(sndb) sndb.onclick=function(){ var v=sndOn(); try{localStorage.setItem("snd",v?"0":"1");}catch(e){}
     sndb.textContent=v?"\uD83D\uDD07":"\uD83D\uDD0A"; if(!v)sfx("tap"); };
@@ -1839,9 +1870,6 @@ function viewPlayer(){
   bindNav();
   var nb=document.getElementById("notifBtn"); if(nb) nb.onclick=askNotif;
   var rm=document.getElementById("rmBtn"); if(rm) rm.onclick=function(){ store("hamya_rm",REDUCED()?"0":"1"); applyRM(); sfx("tap"); viewPlayer(); };
-  var nok=document.getElementById("nightOk");
-  if(nok) nok.onclick=function(){ store("seenDay",String(p.day_no)); sfx("page");
-    var n=document.getElementById("night"); if(n) n.remove(); };
   if(tm) tick();
   if(SESSION) bindSessionForm();
 
