@@ -1778,7 +1778,9 @@ function viewPlayer(){
     pbtn.disabled=true; pbtn.textContent="بيرفع...";
     shrinkImage(f,function(data){
       if(!data){pbtn.disabled=false;pbtn.textContent="ارفع الصورة واحسبها";return toast("الصورة مش مقروءة","bad");}
-      setPendingPayload({session:PENDING.id, proof:data, at:Date.now()});
+      setPendingPayload({session:PENDING.id, proof:data, at:Date.now()}).then(function(ok){
+        if(ok===false) toast("مساحة الموبايل خلصت — جرّب صورة أصغر","bad");
+      });
       rpc("api_attach_proof",{p_token:read(TK),p_session:PENDING.id,p_proof:data}).then(function(res){
         if(res&&res.error){pbtn.disabled=false;pbtn.textContent="ارفع الصورة واحسبها";return toast(res.error,"bad");}
         setPendingPayload(null);
@@ -2035,50 +2037,44 @@ function bindSessionForm(){
   document.getElementById("cancelBtn").onclick=function(){ if(SESSION){setTimer(SESSION);SESSION=null;refresh();} };
 }
 function shrinkImage(file,cb){
-  var reader=new FileReader();
-  reader.onload=function(){
-    var img=new Image();
-    img.onload=function(){
-      var max=720,w=img.width,h=img.height;
-      if(w>h&&w>max){h=Math.round(h*max/w);w=max;} else if(h>=w&&h>max){w=Math.round(w*max/h);h=max;}
-      var c=document.createElement("canvas");c.width=w;c.height=h;
-      c.getContext("2d").drawImage(img,0,0,w,h);
-      cb(c.toDataURL("image/jpeg",0.55));
+  // ١) بنصغّر الصورة وقت فك الترميز نفسه (createImageBitmap) عشان الصور الكبيرة ٥–١٠ ميجا
+  //    ماتتفكّش بالحجم الكامل وتاكل ذاكرة الموبايل
+  function encodeFrom(img,max,q){
+    var w=img.width||img.naturalWidth,h=img.height||img.naturalHeight;
+    if(w>h&&w>max){h=Math.round(h*max/w);w=max;} else if(h>=w&&h>max){w=Math.round(w*max/h);h=max;}
+    var c=document.createElement("canvas");c.width=w;c.height=h;
+    c.getContext("2d").drawImage(img,0,0,w,h);
+    var out=c.toDataURL("image/jpeg",q);
+    try{ c.width=0; c.height=0; }catch(e){}
+    return out;
+  }
+  function finish(img){
+    var out=encodeFrom(img,900,0.55);
+    if(out.length>260000) out=encodeFrom(img,720,0.45);
+    if(out.length>200000) out=encodeFrom(img,560,0.4);
+    if(out.length>160000) out=encodeFrom(img,460,0.35);
+    cb(out);
+  }
+  function fallback(){
+    var reader=new FileReader();
+    reader.onload=function(){
+      var img=new Image();
+      img.onload=function(){ finish(img); };
+      img.onerror=function(){ cb(null); };
+      img.src=reader.result;
     };
-    img.onerror=function(){cb(null);};
-    img.src=reader.result;
-  };
-  reader.onerror=function(){cb(null);};
-  reader.readAsDataURL(file);
-}
-var PENDING=null, PEND_KEY="hamya_pending_proof";
-function pendingPayload(){ try{ return JSON.parse(localStorage.getItem(PEND_KEY)||"null"); }catch(e){ return null; } }
-function setPendingPayload(o){ try{ if(o) localStorage.setItem(PEND_KEY, JSON.stringify(o)); else localStorage.removeItem(PEND_KEY); }catch(e){} }
-function uploadPending(p){
-  rpc("api_attach_proof",{p_token:read(TK),p_session:p.session,p_proof:p.proof}).then(function(res){
-    if(res&&(res.ok||res.already)){
-      setPendingPayload(null);
-      toast("اترفعت صورة الجلسة"+(res.money?(" · +"+egp(res.money)+" جنيه"):""),"ok");
-      if(res.state) STATE=res.state;
-      PENDING=null; refresh();
-    }
-  }).catch(function(){});
-}
-function loadPending(){
-  var t=read(TK); if(!t) return;
-  rpc("api_pending_session",{p_token:t}).then(function(res){
-    PENDING=(res&&res.pending)?res:null;
-    var p=pendingPayload();
-    if(PENDING&&p&&p.session===PENDING.id&&p.proof){ uploadPending(p); return; }
-    if(PENDING&&!window.__pendShown){ window.__pendShown=1; viewPlayer(); }
-  }).catch(function(){});
-}
-function pendingCard(){
-  if(!PENDING) return "";
-  return "<div class='card gold'><h3>جلسة مستنية صورة</h3>"+
-    "<p class='muted' style='line-height:1.8'>"+PENDING.minutes+" دقيقة محفوظة ("+egp(PENDING.money)+" جنيه) ومش هتضيع. ارفع صورة المذاكرة وتتحسب على طول.</p>"+
-    "<label>صورة المذاكرة</label><input type='file' id='pendProof' accept='image/*'>"+
-    "<div style='height:10px'></div><button id='pendBtn'>ارفع الصورة واحسبها</button></div>";
+    reader.onerror=function(){ cb(null); };
+    reader.readAsDataURL(file);
+  }
+  if(window.createImageBitmap){
+    var p;
+    try{ p=createImageBitmap(file,{resizeWidth:1000,resizeQuality:"medium"}); }
+    catch(e){ p=Promise.reject(e); }
+    p.then(function(bmp){ finish(bmp); if(bmp&&bmp.close) try{ bmp.close(); }catch(e){} })
+     .catch(function(){ fallback(); });
+    return;
+  }
+  fallback();
 }
 function saveSession(){
   var notes=(document.getElementById("notes").value||"").trim();
@@ -2096,7 +2092,7 @@ function saveSession(){
         toast(res.error,"bad"); refresh(); return;
       }
       if(res.error){btn.disabled=false;btn.textContent="احسب الجلسة";return toast(res.error,"bad");}
-      SESSION=null; sfx("win"); toast("+"+egp(res.money)+" جنيه · "+res.minutes+" دقيقة","ok");
+      SESSION=null; setPendingPayload(null); sfx("win"); toast("+"+egp(res.money)+" جنيه · "+res.minutes+" دقيقة","ok");
       var extras=[];
       if(res.prod_pct) extras.push("+"+res.prod_pct+"% إنتاج");
       if(res.streak_pct) extras.push("+"+res.streak_pct+"% ستريك");
@@ -2109,7 +2105,9 @@ function saveSession(){
     }).catch(function(){
       // النت قطع: احفظ الجلسة على السيرفر من غير صورة (مستنية صورة) والصورة تتخزن على الجهاز وتترفع لوحدها
       var sid=SESSION.id;
-      setPendingPayload({session:sid, proof:data, at:Date.now()});
+      setPendingPayload({session:sid, proof:data, at:Date.now()}).then(function(ok){
+        if(ok===false) toast("مساحة الموبايل خلصت — الجلسة محفوظة على السيرفر، ارفع الصورة دلوقتي من كارت «جلسة مستنية صورة»","bad");
+      });
       rpc("api_finish_session",{p_token:read(TK),p_session:sid,p_notes:notes,p_proof:null}).then(function(r2){
         BUSY=false; btn.disabled=false; btn.textContent="احسب الجلسة";
         if(r2&&r2.pending){
