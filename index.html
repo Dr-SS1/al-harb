@@ -2243,6 +2243,31 @@ function viewOwnerPlayer(id){
     });
   }).catch(function(){ toast("مشكلة في الاتصال","bad"); });
 }
+function addSessionModal(pid,name){
+  var w=document.createElement("div");
+  w.style.cssText="position:fixed;inset:0;background:rgba(10,8,18,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+  w.innerHTML="<div style='background:#fff;border-radius:16px;padding:16px;max-width:380px;width:100%'>"+
+    "<h3 style='margin:0 0 4px'>أضف جلسة</h3>"+
+    "<div class='muted' style='margin-bottom:10px'>لـ "+esc(name)+" · الدقايق بتتحسب بفلوس زي أي جلسة، والحد الأقصى ٦ ساعات.</div>"+
+    "<label>عدد الدقايق</label><input id='asMin' type='number' min='1' max='360' value='60' inputmode='numeric'>"+
+    "<div style='height:10px'></div><label>ملاحظات / سبب (اختياري)</label><input id='asNote' autocomplete='off'>"+
+    "<div class='muted' style='font-size:12px;margin-top:6px'>لو الملاحظات ٤٠ حرف أو أكتر بيتحسب بونص الإنتاج +٢٠٪.</div>"+
+    "<div style='display:flex;gap:8px;margin-top:12px'><button id='asOk' style='flex:1'>أضف الجلسة</button>"+
+    "<button class='ghost' id='asCancel' style='width:auto;padding:8px 14px'>إلغاء</button></div></div>";
+  document.body.appendChild(w);
+  document.getElementById("asCancel").onclick=function(){ w.remove(); };
+  document.getElementById("asOk").onclick=function(){
+    var m=Number(document.getElementById("asMin").value||0);
+    var n=(document.getElementById("asNote").value||"").trim();
+    if(!m||m<1) return toast("اكتب عدد دقايق صحيح","bad");
+    if(!confirm("متأكد؟ هتضيف "+m+" دقيقة لـ "+name)) return;
+    rpc("api_owner_add_session",{p_owner:read(OK),p_player:pid,p_minutes:m,p_notes:n||null}).then(function(res){
+      if(res&&res.error) return toast(res.error,"bad");
+      toast("اتضافت "+res.minutes+" دقيقة ("+egp(res.money)+" جنيه)","ok");
+      w.remove(); viewOwner();
+    }).catch(function(){ toast("مشكلة في الاتصال — جرّب تاني","bad"); });
+  };
+}
 function renderOwner(){
   var o=OWNER,st=o.settings,ps=o.players||[],t=o.totals||{};
   var h="<div class='row' style='margin-bottom:8px'><h1>لوحة التحكم</h1>"+
@@ -2296,7 +2321,8 @@ function renderOwner(){
 
       "<div class='muted' style='font-size:12px'>فتح "+(p.joined_at?ago(p.joined_at):"—")+
       " · آخر ظهور "+ago(p.last_seen)+" · "+(p.devices||0)+" جهاز · النهاردة "+p.today_minutes+" دقيقة</div>"+
-      "<div class='muted' style='font-size:12px;color:var(--gold);font-weight:800'>"+sc+" جلسة · اضغط تشوف التفاصيل</div></div>";
+      "<div class='muted' style='font-size:12px;color:var(--gold);font-weight:800'>"+sc+" جلسة · اضغط تشوف التفاصيل</div>"+
+      "<div style='margin-top:6px'><button class='ghost' style='width:auto;padding:6px 12px;font-size:12px' data-addsess='"+p.id+"' data-name='"+esc(p.name)+"'>أضف جلسة</button></div></div>";
   });
   h+="</div>";
 
@@ -2366,6 +2392,9 @@ function renderOwner(){
         toast("اتقفل","ok"); viewOwner();
       }).catch(function(){toast("مشكلة في الاتصال","bad");});
     };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-addsess]"),function(b){
+    b.onclick=function(){ addSessionModal(b.getAttribute("data-addsess"), b.getAttribute("data-name")||""); };
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-unlock]"),function(b){
     b.onclick=function(){
