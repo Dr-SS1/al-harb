@@ -930,7 +930,21 @@ function startAtkClock(){
 /* ===== إشعارات ===== */
 function notifState(){ return read("hamya_notif")||""; }
 function notifSupported(){ try{ return ("Notification" in window)&&("serviceWorker" in navigator)&&location.protocol==="https:"; }catch(e){ return false; } }
-function registerSW(){ try{ if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){}); }catch(e){} }
+var SW_RELOADED=false;
+function registerSW(){
+  try{
+    if(!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(reg){
+      try{ reg.update(); }catch(e){}
+      try{
+        navigator.serviceWorker.addEventListener("controllerchange",function(){
+          if(SW_RELOADED) return; SW_RELOADED=true;
+          try{ location.reload(); }catch(e){}
+        });
+      }catch(e){}
+    }).catch(function(){});
+  }catch(e){}
+}
 function notify(title,body){
   if(notifState()!=="granted") return false;
   try{
@@ -986,7 +1000,8 @@ function isStandalone(){ try{ return (window.matchMedia&&window.matchMedia("(dis
 function inAppBrowser(){ try{ return /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Twitter|Snapchat|MicroMessenger|TikTok|GSA\//i.test(navigator.userAgent||""); }catch(e){ return false; } }
 function isIOS(){ try{ return /iPhone|iPad|iPod/i.test(navigator.userAgent||"")||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1); }catch(e){ return false; } }
 function installCard(){
-  if(isStandalone()) return "";
+  if(isStandalone())
+    return "<div class='card'><div class='row'><div><b>اللعبة متثبتة</b><div class='muted'>مفتوحة من الشاشة الرئيسية كتطبيق.</div></div><span class='pill ok'>متثبتة</span></div></div>";
   if(inAppBrowser())
     return "<div class='card'><div class='row'><div><b>ثبّت اللعبة</b><div class='muted'>إنت فاتح اللعبة جوه تطبيق (واتساب/انستجرام). التثبيت مش شغال من هنا.</div></div></div>"+
       "<p class='muted' style='margin:6px 0 10px'>انسخ اللينك وافتحه في كروم أو سفاري، وبعدها ثبّتها من قائمة المتصفح.</p>"+
