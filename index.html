@@ -2026,8 +2026,8 @@ function stopSession(){
 }
 function sessionForm(){
   return "<div class='card gold'><h3>سجّل الجلسة</h3>"+
-    "<p class='muted'>صورة من المذاكرة + إيه اللي خلصت. من غيرهم الجلسة مش بتتحسب.</p>"+
-    "<label>صورة المذاكرة</label><input type='file' id='proof' accept='image/*'>"+
+    "<p class='muted'>اكتب إيه اللي خلصت. الصورة اختيارية — لو رفعتها بتتحفظ مع الجلسة.</p>"+
+    "<label>صورة المذاكرة (اختياري)</label><input type='file' id='proof' accept='image/*'>"+
     "<label>إيه اللي خلصت؟</label><textarea id='notes' rows='3' placeholder='مثال: خلصت فصل 3 فسيولوجي + 20 سؤال'></textarea>"+
     "<div style='height:12px'></div><button id='saveBtn'>احسب الجلسة</button>"+
     "<div style='height:8px'></div><button class='ghost' id='cancelBtn'>رجّع التايمر</button></div>";
@@ -2136,7 +2136,7 @@ function uploadPending(p){
   rpc("api_attach_proof",{p_token:read(TK),p_session:p.session,p_proof:p.proof}).then(function(res){
     if(res&&(res.ok||res.already)){
       setPendingPayload(null);   // امسح الصورة من الموبايل بعد الرفع
-      toast("اترفعت صورة الجلسة"+(res.money?(" · +"+egp(res.money)+" جنيه"):""),"ok");
+      toast(res.credited?("اترفعت صورة الجلسة · +"+egp(res.money)+" جنيه"):"اتحفظت صورة الجلسة","ok");
       if(res.state) STATE=res.state;
       PENDING=null; refresh();
     }
@@ -2163,60 +2163,49 @@ function saveSession(){
   var notes=(document.getElementById("notes").value||"").trim();
   var f=document.getElementById("proof").files[0];
   if(!notes) return toast("اكتب إيه اللي خلصت","bad");
-  if(!f) return toast("لازم صورة من المذاكرة","bad");
   if(BUSY) return; BUSY=true;
   var btn=document.getElementById("saveBtn"); btn.disabled=true; btn.textContent="بيتحسب...";
-  shrinkImage(f,function(data){
-    if(!data){
-      // الصورة مش مقروءة (ذاكرة/صيغة): بنحفظ الجلسة على السيرفر من غير صورة عشان الدقايق ماتضيعش
-      BUSY=false; btn.disabled=false; btn.textContent="احسب الجلسة";
-      var sid0=SESSION.id;
-      rpc("api_finish_session",{p_token:read(TK),p_session:sid0,p_notes:notes,p_proof:null}).then(function(r0){
-        if(r0&&r0.pending){
-          SESSION=null; PENDING={id:sid0,minutes:r0.minutes,money:r0.money};
-          toast("الصورة مش مقروءة — الجلسة محفوظة ("+r0.minutes+" دقيقة)، ارفع صورة تانية من الكارت","bad");
-          refresh(); return;
-        }
-        toast((r0&&r0.error)||"الصورة مش مقروءة","bad");
-      }).catch(function(){ toast("الصورة مش مقروءة والنت مش مساعد — جرّب تاني","bad"); });
-      return;
+  var sid=SESSION.id;
+  function done(res){
+    BUSY=false; btn.disabled=false; btn.textContent="احسب الجلسة";
+    if(res&&res.error){
+      if(res.done){ SESSION=null; refresh(); }
+      return toast(res.error,"bad");
     }
-    rpc("api_finish_session",{p_token:read(TK),p_session:SESSION.id,p_notes:notes,p_proof:data}).then(function(res){
-      BUSY=false;
-      if(res.error&&res.done){
-        SESSION=null; btn.disabled=false; btn.textContent="احسب الجلسة";
-        toast(res.error,"bad"); refresh(); return;
-      }
-      if(res.error){btn.disabled=false;btn.textContent="احسب الجلسة";return toast(res.error,"bad");}
-      SESSION=null; setPendingPayload(null); sfx("win"); toast("+"+egp(res.money)+" جنيه · "+res.minutes+" دقيقة","ok");
-      var extras=[];
-      if(res.prod_pct) extras.push("+"+res.prod_pct+"% إنتاج");
-      if(res.streak_pct) extras.push("+"+res.streak_pct+"% ستريك");
-      if(res.forgot) extras.push("الجلسة كانت طويلة فاتحسبت نص");
-      celebrate("+"+egp(res.money)+" جنيه", res.minutes+" دقيقة مذاكرة"+(extras.length?" · "+extras.join(" · "):""));
-      confetti(28);
-      store("hamya_nudge","1");
-      try{ sessionStorage.setItem("duaAfter","1"); }catch(e){}
-      STATE=res.state; viewPlayer();
+    SESSION=null; setPendingPayload(null); sfx("win");
+    toast("+"+egp(res.money)+" جنيه · "+res.minutes+" دقيقة","ok");
+    var extras=[];
+    if(res.prod_pct) extras.push("+"+res.prod_pct+"% إنتاج");
+    if(res.streak_pct) extras.push("+"+res.streak_pct+"% ستريك");
+    if(res.forgot) extras.push("الجلسة كانت طويلة فاتحسبت نص");
+    celebrate("+"+egp(res.money)+" جنيه", res.minutes+" دقيقة مذاكرة"+(extras.length?" · "+extras.join(" · "):""));
+    confetti(28);
+    store("hamya_nudge","1");
+    try{ sessionStorage.setItem("duaAfter","1"); }catch(e){}
+    STATE=res.state; viewPlayer();
+  }
+  function finishNoPhoto(msg){
+    rpc("api_finish_session",{p_token:read(TK),p_session:sid,p_notes:notes,p_proof:null}).then(function(r2){
+      if(msg) toast(msg,"bad");
+      done(r2);
     }).catch(function(){
-      // النت قطع: احفظ الجلسة على السيرفر من غير صورة (مستنية صورة) والصورة تتخزن على الجهاز وتترفع لوحدها
-      var sid=SESSION.id;
+      BUSY=false; btn.disabled=false; btn.textContent="احسب الجلسة";
+      toast("النت قطع — جرّب تاني، الجلسة لسه مفتوحة والدقايق محفوظة","bad");
+    });
+  }
+  if(!f) return finishNoPhoto(null);   // الصورة اختيارية: بنحسب على طول
+  shrinkImage(f,function(data){
+    if(!data) return finishNoPhoto("الصورة مش مقروءة — الجلسة اتحسبت من غير صورة");
+    rpc("api_finish_session",{p_token:read(TK),p_session:sid,p_notes:notes,p_proof:data}).then(function(res){
+      if(res&&res.error&&!res.done) return finishNoPhoto(null);
+      done(res);
+    }).catch(function(){
+      // الشبكة قطعت والصورة مش رفعت: بنحسب الجلسة من غير صورة (مفيش حاجة تضيع) والصورة ترفع بعدين
       setPendingPayload({session:sid, proof:data, at:Date.now()}).then(function(ok){
-        if(ok===false) toast("مساحة الموبايل خلصت — الجلسة محفوظة على السيرفر، ارفع الصورة من كارت «جلسة مستنية صورة»","bad");
+        if(ok===false) toast("مساحة الموبايل خلصت — الجلسة بتتحسب من غير صورة","bad");
       });
-      rpc("api_finish_session",{p_token:read(TK),p_session:sid,p_notes:notes,p_proof:null}).then(function(r2){
-        BUSY=false; btn.disabled=false; btn.textContent="احسب الجلسة";
-        if(r2&&r2.pending){
-          SESSION=null; PENDING={id:sid,minutes:r2.minutes,money:r2.money};
-          toast("الجلسة محفوظة ("+r2.minutes+" دقيقة) — الصورة هتترفع لوحدها لما النت يرجع","ok");
-          refresh(); return;
-        }
-        if(r2&&r2.error){ if(r2.done){ SESSION=null; refresh(); } return toast(r2.error,"bad"); }
-        toast("النت قطع — جرّب تاني، الجلسة لسه مفتوحة","bad");
-      }).catch(function(){
-        BUSY=false; btn.disabled=false; btn.textContent="احسب الجلسة";
-        toast("النت قطع — الدقايق محفوظة على الجهاز وهنحاول تاني","bad");
-      });});
+      finishNoPhoto(null);
+    });
   });
 }
 var BUYSOUND={soldier:"soldier",sword:"weapon",spear:"weapon",bow:"weapon",shield:"weapon",
