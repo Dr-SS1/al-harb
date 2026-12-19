@@ -1002,18 +1002,17 @@ function isIOS(){ try{ return /iPhone|iPad|iPod/i.test(navigator.userAgent||"")|
 function installCard(){
   if(isStandalone())
     return "<div class='card'><div class='row'><div><b>اللعبة متثبتة</b><div class='muted'>مفتوحة من الشاشة الرئيسية كتطبيق.</div></div><span class='pill ok'>متثبتة</span></div></div>";
-  if(inAppBrowser())
-    return "<div class='card'><div class='row'><div><b>ثبّت اللعبة</b><div class='muted'>إنت فاتح اللعبة جوه تطبيق (واتساب/انستجرام). التثبيت مش شغال من هنا.</div></div></div>"+
-      "<p class='muted' style='margin:6px 0 10px'>انسخ اللينك وافتحه في كروم أو سفاري، وبعدها ثبّتها من قائمة المتصفح.</p>"+
-      "<button class='ghost' id='copyLinkBtn' style='width:auto;padding:8px 14px;font-size:13px'>انسخ اللينك</button></div>";
-  if(DEFERRED_INSTALL)
-    return "<div class='card'><div class='row'><div><b>ثبّت اللعبة</b><div class='muted'>تبقى أيقونة على الشاشة وتفتح من غير المتصفح.</div></div></div>"+
-      "<button id='installBtn' style='margin-top:10px'>ثبّت اللعبة</button></div>";
-  if(isIOS())
-    return "<div class='card'><div class='row'><div><b>ثبّت اللعبة</b><div class='muted'>على الآيفون مفيش زرار تثبيت.</div></div></div>"+
-      "<p class='muted' style='margin:6px 0 0;line-height:1.9'>افتح اللعبة في سفاري ← زرار المشاركة (المربع اللي فوقه سهم) ← «إضافة إلى الشاشة الرئيسية».</p></div>";
-  return "<div class='card'><div class='row'><div><b>ثبّت اللعبة</b><div class='muted'>تبقى أيقونة على الشاشة وتفتح على طول.</div></div></div>"+
-    "<p class='muted' style='margin:6px 0 0;line-height:1.9'>من قائمة المتصفح (التلات نقط) ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». لو مش لاقيها، افتح اللينك في كروم.</p></div>";
+  var line;
+  if(inAppBrowser()) line="إنت فاتح اللعبة جوه تطبيق (واتساب/انستجرام). انسخ اللينك وافتحه في كروم، وبعدها ثبّتها من هناك.";
+  else if(DEFERRED_INSTALL) line="دوس «ثبّت اللعبة» وهتطلعلك نافذة التثبيت من كروم.";
+  else line="دوس «ثبّت اللعبة». لو كروم قال مش متاح: استني ثانية وأنت متصلة بالنت وجرّب تاني، أو من قائمة كروم (التلات نقط) ← «تثبيت التطبيق».";
+  return "<div class='card'><div class='row'><div><b>ثبّت اللعبة</b><div class='muted'>تبقى أيقونة على الشاشة وتفتح من غير المتصفح.</div></div></div>"+
+    "<p class='muted' style='margin:6px 0 10px;line-height:1.9'>"+line+"</p>"+
+    "<div style='display:flex;gap:8px'>"+
+      "<button id='installBtn' style='flex:1'>ثبّت اللعبة</button>"+
+      "<button class='ghost' id='copyLinkBtn' style='width:auto;padding:8px 14px;font-size:13px'>انسخ اللينك</button>"+
+    "</div>"+
+    "<button class='ghost' id='retryInstall' style='margin-top:8px;font-size:13px'>جرّب تاني</button></div>";
 }
 function notifCard(){
   var st=notifState();
@@ -1755,7 +1754,12 @@ function viewPlayer(){
   var stb=document.getElementById("stopBtn"); if(stb) stb.onclick=stopSession;
   var pb2=document.getElementById("pauseBtn"); if(pb2) pb2.onclick=pauseSession;
   var nb=document.getElementById("notifBtn"); if(nb) nb.onclick=function(){ askNotif(); };
-  var ib=document.getElementById("installBtn"); if(ib) ib.onclick=function(){ if(!DEFERRED_INSTALL){ toast("مش متاح دلوقتي — جرّب من قائمة المتصفح","bad"); return; } DEFERRED_INSTALL.prompt(); DEFERRED_INSTALL.userChoice.then(function(){ DEFERRED_INSTALL=null; }).catch(function(){}); };
+  var ib=document.getElementById("installBtn"); if(ib) ib.onclick=function(){
+    if(isStandalone()){ toast("اللعبة متثبتة خلاص","ok"); return; }
+    if(DEFERRED_INSTALL){ DEFERRED_INSTALL.prompt(); DEFERRED_INSTALL.userChoice.then(function(){ DEFERRED_INSTALL=null; viewPlayer(); }).catch(function(){}); return; }
+    toast(inAppBrowser()?"افتح اللينك في كروم الأول — التثبيت مش شغال جوه التطبيقات":"مش متاح دلوقتي — استني ثانية وأنت متصلة وجرّب تاني، أو من قائمة كروم ← تثبيت التطبيق","bad");
+  };
+  var ri=document.getElementById("retryInstall"); if(ri) ri.onclick=function(){ registerSW(); toast("بنجرب تاني…","ok"); setTimeout(function(){ viewPlayer(); },1500); };
   var cb2=document.getElementById("copyLinkBtn"); if(cb2) cb2.onclick=function(){ try{ navigator.clipboard.writeText(location.origin+location.pathname); toast("اتنسخ اللينك","ok"); }catch(e){ toast("مش قادر أنسخ — اختار اللينك من العنوان","bad"); } };
   if(timerStart()) startTimerNotice(); else stopTimerNotice();
   if(p.death_seen===false) showDeathModal(p);
