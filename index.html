@@ -2037,8 +2037,7 @@ function bindSessionForm(){
   document.getElementById("cancelBtn").onclick=function(){ if(SESSION){setTimer(SESSION);SESSION=null;refresh();} };
 }
 function shrinkImage(file,cb){
-  // ١) بنصغّر الصورة وقت فك الترميز نفسه (createImageBitmap) عشان الصور الكبيرة ٥–١٠ ميجا
-  //    ماتتفكّش بالحجم الكامل وتاكل ذاكرة الموبايل
+  // بنصغّر الصورة وقت فك الترميز نفسه عشان صور ٥–١٠ ميجا ماتتفكّش بالحجم الكامل وتاكل ذاكرة الموبايل
   function encodeFrom(img,max,q){
     var w=img.width||img.naturalWidth,h=img.height||img.naturalHeight;
     if(w>h&&w>max){h=Math.round(h*max/w);w=max;} else if(h>=w&&h>max){w=Math.round(w*max/h);h=max;}
@@ -2070,11 +2069,95 @@ function shrinkImage(file,cb){
     var p;
     try{ p=createImageBitmap(file,{resizeWidth:1000,resizeQuality:"medium"}); }
     catch(e){ p=Promise.reject(e); }
-    p.then(function(bmp){ finish(bmp); if(bmp&&bmp.close) try{ bmp.close(); }catch(e){} })
+    p.then(function(bmp){ finish(bmp); if(bmp&&bmp.close){ try{ bmp.close(); }catch(e){} } })
      .catch(function(){ fallback(); });
     return;
   }
   fallback();
+}
+var PENDING=null, PEND_KEY="hamya_pending_proof", IDB_NAME="hamya_db", IDB_STORE="kv";
+var MEM_PEND=undefined;
+function idbOpen(){
+  return new Promise(function(res,rej){
+    if(!window.indexedDB) return rej(new Error("no-idb"));
+    var r=indexedDB.open(IDB_NAME,1);
+    r.onupgradeneeded=function(){ try{ r.result.createObjectStore(IDB_STORE); }catch(e){} };
+    r.onsuccess=function(){ res(r.result); };
+    r.onerror=function(){ rej(r.error||new Error("idb-error")); };
+  });
+}
+function idbSet(k,v){
+  return idbOpen().then(function(db){
+    return new Promise(function(res,rej){
+      var tx=db.transaction(IDB_STORE,"readwrite");
+      var st=tx.objectStore(IDB_STORE);
+      if(v==null) st.delete(k); else st.put(v,k);
+      tx.oncomplete=function(){ res(true); };
+      tx.onerror=function(){ rej(tx.error||new Error("idb-write")); };
+      tx.onabort=function(){ rej(tx.error||new Error("idb-abort")); };
+    });
+  });
+}
+function idbGet(k){
+  return idbOpen().then(function(db){
+    return new Promise(function(res,rej){
+      var tx=db.transaction(IDB_STORE,"readonly");
+      var rq=tx.objectStore(IDB_STORE).get(k);
+      rq.onsuccess=function(){ res(rq.result||null); };
+      rq.onerror=function(){ rej(rq.error||new Error("idb-read")); };
+    });
+  });
+}
+function pendingPayload(){
+  if(MEM_PEND!==undefined) return Promise.resolve(MEM_PEND);
+  return idbGet(PEND_KEY).then(function(v){
+    if(v) return v;
+    try{
+      var legacy=localStorage.getItem(PEND_KEY);
+      if(legacy){
+        var o=JSON.parse(legacy);
+        localStorage.removeItem(PEND_KEY);
+        if(o&&o.proof){ MEM_PEND=o; idbSet(PEND_KEY,o).catch(function(){}); return o; }
+      }
+    }catch(e){ try{ localStorage.removeItem(PEND_KEY); }catch(_){} }
+    return null;
+  }).catch(function(){
+    try{ var l=localStorage.getItem(PEND_KEY); return l?JSON.parse(l):null; }catch(e){ return null; }
+  });
+}
+function setPendingPayload(o){
+  MEM_PEND=o||null;
+  return idbSet(PEND_KEY,o||null).catch(function(){
+    try{ if(o) localStorage.setItem(PEND_KEY,JSON.stringify(o)); else localStorage.removeItem(PEND_KEY); return true; }
+    catch(e){ return false; }
+  });
+}
+function uploadPending(p){
+  rpc("api_attach_proof",{p_token:read(TK),p_session:p.session,p_proof:p.proof}).then(function(res){
+    if(res&&(res.ok||res.already)){
+      setPendingPayload(null);   // امسح الصورة من الموبايل بعد الرفع
+      toast("اترفعت صورة الجلسة"+(res.money?(" · +"+egp(res.money)+" جنيه"):""),"ok");
+      if(res.state) STATE=res.state;
+      PENDING=null; refresh();
+    }
+  }).catch(function(){});
+}
+function loadPending(){
+  var t=read(TK); if(!t) return;
+  Promise.all([rpc("api_pending_session",{p_token:t}).catch(function(){return null;}), pendingPayload().catch(function(){return null;})]).then(function(arr){
+    var res=arr[0], p=arr[1];
+    PENDING=(res&&res.pending)?res:null;
+    if(PENDING&&p&&p.session===PENDING.id&&p.proof){ uploadPending(p); return; }
+    if(!PENDING&&p&&p.session&&p.proof){ uploadPending(p); return; }
+    if(PENDING&&!window.__pendShown){ window.__pendShown=1; viewPlayer(); }
+  }).catch(function(){});
+}
+function pendingCard(){
+  if(!PENDING) return "";
+  return "<div class='card gold'><h3>جلسة مستنية صورة</h3>"+
+    "<p class='muted' style='line-height:1.8'>"+PENDING.minutes+" دقيقة محفوظة ("+egp(PENDING.money)+" جنيه) ومش هتضيع. ارفع صورة المذاكرة وتتحسب على طول.</p>"+
+    "<label>صورة المذاكرة</label><input type='file' id='pendProof' accept='image/*'>"+
+    "<div style='height:10px'></div><button id='pendBtn'>ارفع الصورة واحسبها</button></div>";
 }
 function saveSession(){
   var notes=(document.getElementById("notes").value||"").trim();
@@ -2106,7 +2189,7 @@ function saveSession(){
       // النت قطع: احفظ الجلسة على السيرفر من غير صورة (مستنية صورة) والصورة تتخزن على الجهاز وتترفع لوحدها
       var sid=SESSION.id;
       setPendingPayload({session:sid, proof:data, at:Date.now()}).then(function(ok){
-        if(ok===false) toast("مساحة الموبايل خلصت — الجلسة محفوظة على السيرفر، ارفع الصورة دلوقتي من كارت «جلسة مستنية صورة»","bad");
+        if(ok===false) toast("مساحة الموبايل خلصت — الجلسة محفوظة على السيرفر، ارفع الصورة من كارت «جلسة مستنية صورة»","bad");
       });
       rpc("api_finish_session",{p_token:read(TK),p_session:sid,p_notes:notes,p_proof:null}).then(function(r2){
         BUSY=false; btn.disabled=false; btn.textContent="احسب الجلسة";
