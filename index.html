@@ -1012,7 +1012,15 @@ function installCard(){
       "<button id='installBtn' style='flex:1'>ثبّت اللعبة</button>"+
       "<button class='ghost' id='copyLinkBtn' style='width:auto;padding:8px 14px;font-size:13px'>انسخ اللينك</button>"+
     "</div>"+
-    "<button class='ghost' id='retryInstall' style='margin-top:8px;font-size:13px'>جرّب تاني</button></div>";
+    "<button class='ghost' id='retryInstall' style='margin-top:8px;font-size:13px'>جرّب تاني</button>"+
+    "<details style='margin-top:10px'><summary class='muted' style='cursor:pointer;font-weight:800'>التثبيت مش شغال؟ الخطوات</summary>"+
+    "<div class='muted' style='line-height:2;margin-top:6px'>"+
+    "<div>• لو ظهر «تم إقفال تخطيط الشاشة»: اضغط مطوّل على الشاشة الرئيسية ← الإعدادات ← اقفل «قفل تخطيط الشاشة» ← جرّب التثبيت تاني.</div>"+
+    "<div>• لو ظهر «مش مسموح»: افتح إعدادات الجهاز ← التطبيقات ← كروم ← التثبيت من مصادر معروفة ← اسمح.</div>"+
+    "<div>• لو ظهر «الإعدادات مقفولة»: ده نفس قفل التخطيط — اقفله من إعدادات الشاشة الرئيسية وجرّب تاني.</div>"+
+    "<div>• لو الزرار رمادي في كروم: اتأكد إنك متصل بالنت، واقفل الصفحة وافتحها تاني.</div>"+
+    "<div>• جوه واتساب أو انستجرام التثبيت مش بيشتغل — افتح اللينك في كروم.</div>"+
+    "</div></details></div>";
 }
 function notifCard(){
   var st=notifState();
