@@ -2167,7 +2167,20 @@ function saveSession(){
   if(BUSY) return; BUSY=true;
   var btn=document.getElementById("saveBtn"); btn.disabled=true; btn.textContent="بيتحسب...";
   shrinkImage(f,function(data){
-    if(!data){BUSY=false;btn.disabled=false;btn.textContent="احسب الجلسة";return toast("الصورة مش مقروءة","bad");}
+    if(!data){
+      // الصورة مش مقروءة (ذاكرة/صيغة): بنحفظ الجلسة على السيرفر من غير صورة عشان الدقايق ماتضيعش
+      BUSY=false; btn.disabled=false; btn.textContent="احسب الجلسة";
+      var sid0=SESSION.id;
+      rpc("api_finish_session",{p_token:read(TK),p_session:sid0,p_notes:notes,p_proof:null}).then(function(r0){
+        if(r0&&r0.pending){
+          SESSION=null; PENDING={id:sid0,minutes:r0.minutes,money:r0.money};
+          toast("الصورة مش مقروءة — الجلسة محفوظة ("+r0.minutes+" دقيقة)، ارفع صورة تانية من الكارت","bad");
+          refresh(); return;
+        }
+        toast((r0&&r0.error)||"الصورة مش مقروءة","bad");
+      }).catch(function(){ toast("الصورة مش مقروءة والنت مش مساعد — جرّب تاني","bad"); });
+      return;
+    }
     rpc("api_finish_session",{p_token:read(TK),p_session:SESSION.id,p_notes:notes,p_proof:data}).then(function(res){
       BUSY=false;
       if(res.error&&res.done){
