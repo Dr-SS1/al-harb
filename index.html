@@ -2163,6 +2163,8 @@ function viewOwnerPlayer(id){
       else{
         if(s.forgot) badges+="<span class='pill warn'>جلسة منسية</span> ";
         if(s.long) badges+="<span class='pill ok'>جلسة طويلة</span> ";
+        if(s.full_paid) badges+="<span class='pill ok'>اتحسبت كاملة</span> ";
+        else if(s.half_counted) badges+="<span class='pill warn'>اتحسبت نص</span> ";
         if(!s.ended_at) badges+="<span class='pill warn'>مفتوحة</span> ";
       }
       h+="<div class='sess'><div class='srow'><span class='sdt'>"+fmtDT(s.started_at)+
@@ -2172,6 +2174,7 @@ function viewOwnerPlayer(id){
         (s.proof?("<div class='sproof'><img class='thb' src='"+esc(s.proof)+"' alt='صورة الجلسة'></div>"):"")+
         (cx?("<div class='muted' style='font-size:12px;margin-top:6px;color:#b42318;font-weight:800'>سبب الإلغاء: "+esc(s.cancel_reason||"")+"</div>")
            :("<div style='margin-top:8px'><button class='ghost' style='width:auto;padding:6px 12px;font-size:12px' data-cx='"+s.id+"'>إلغاء الجلسة</button></div>"))+
+        (((s.half_counted&&!s.full_paid)?("<div style='margin-top:8px'><button class='dark' style='width:auto;padding:6px 12px;font-size:12px' data-full='"+s.id+"'>احسبها كاملة (+"+egp((s.money_full||s.money*2)-s.money)+")</button></div>"):"")) +
         "</div>";
     });
     h+="</div>";
@@ -2181,6 +2184,17 @@ function viewOwnerPlayer(id){
     h+="<div class='card' id='delCard'><h3>حذف اللاعب</h3><p class='muted' style='font-size:13px;line-height:1.7'>حذف نهائي: اللاعب نفسه وكل جلساته وأحداثه وأجهزته وسجلات أيامه. الكود بتاعه يرجع متاح للاستخدام. مفيش رجوع بعد التأكيد.</p><button class='dark' id='delPl' style='background:#b42318'>حذف اللاعب</button></div>";
     app.innerHTML=h+navBar(); bindNav();
     document.getElementById("pback").onclick=function(){ viewOwner(); };
+    Array.prototype.forEach.call(document.querySelectorAll("[data-full]"),function(b){
+      b.onclick=function(){
+        var sid=b.getAttribute("data-full");
+        if(!confirm("تحسب الجلسة كاملة؟ هيضاف النص الباقي للاعب على طول وبيتعدّل الترتيب والإجماليات.")) return;
+        b.disabled=true;
+        rpc("api_owner_full_session",{p_owner:ot,p_session:sid}).then(function(r){
+          if(r&&r.error){ b.disabled=false; return toast(r.error,"bad"); }
+          toast("اتحسبت كاملة (+"+egp(r.extra_money)+" جنيه)","ok"); viewOwnerPlayer(id);
+        }).catch(function(){ b.disabled=false; toast("مشكلة في الاتصال","bad"); });
+      };
+    });
     var ub=document.getElementById("unlockPl");
     if(ub) ub.onclick=function(){
       rpc("api_owner_unlock_player",{p_owner:ot,p_player:id}).then(function(r){
@@ -2244,26 +2258,40 @@ function viewOwnerPlayer(id){
   }).catch(function(){ toast("مشكلة في الاتصال","bad"); });
 }
 function addSessionModal(pid,name){
+  var full=false;
   var w=document.createElement("div");
   w.style.cssText="position:fixed;inset:0;background:rgba(10,8,18,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
   w.innerHTML="<div style='background:#fff;border-radius:16px;padding:16px;max-width:380px;width:100%'>"+
     "<h3 style='margin:0 0 4px'>أضف جلسة</h3>"+
     "<div class='muted' style='margin-bottom:10px'>لـ "+esc(name)+" · الدقايق بتتحسب بفلوس زي أي جلسة، والحد الأقصى ٦ ساعات.</div>"+
-    "<label>عدد الدقايق</label><input id='asMin' type='number' min='1' max='360' value='60' inputmode='numeric'>"+
+    "<label>عدد الدقايق</label><input id='asMin' type='number' min='1' max='720' value='60' inputmode='numeric'>"+
+    "<div style='height:10px'></div><label>طريقة الحساب</label>"+
+    "<div style='display:flex;gap:8px;margin-top:6px'>"+
+      "<button id='asHalf' style='flex:1;padding:9px 10px;font-size:13px;border-radius:12px;border:1px solid #d0d5dd;background:#111;color:#fff;font-weight:800'>نص المبلغ</button>"+
+      "<button id='asFull' style='flex:1;padding:9px 10px;font-size:13px;border-radius:12px;border:1px solid #d0d5dd;background:#fff;color:#111;font-weight:800'>كاملة</button></div>"+
+    "<div class='muted' style='font-size:12px;margin-top:6px'>لو الدقايق أكتر من ٥ ساعات بتتحسب نص المبلغ زي الجلسة الطويلة. اختار «كاملة» لو عايز تتضاف كلها.</div>"+
     "<div style='height:10px'></div><label>ملاحظات / سبب (اختياري)</label><input id='asNote' autocomplete='off'>"+
     "<div class='muted' style='font-size:12px;margin-top:6px'>لو الملاحظات ٤٠ حرف أو أكتر بيتحسب بونص الإنتاج +٢٠٪.</div>"+
     "<div style='display:flex;gap:8px;margin-top:12px'><button id='asOk' style='flex:1'>أضف الجلسة</button>"+
     "<button class='ghost' id='asCancel' style='width:auto;padding:8px 14px'>إلغاء</button></div></div>";
   document.body.appendChild(w);
+  function paint(){
+    var hb=document.getElementById("asHalf"), fb=document.getElementById("asFull");
+    if(!hb||!fb) return;
+    hb.style.background=full?"#fff":"#111"; hb.style.color=full?"#111":"#fff";
+    fb.style.background=full?"#111":"#fff"; fb.style.color=full?"#fff":"#111";
+  }
+  document.getElementById("asHalf").onclick=function(){ full=false; paint(); };
+  document.getElementById("asFull").onclick=function(){ full=true; paint(); };
   document.getElementById("asCancel").onclick=function(){ w.remove(); };
   document.getElementById("asOk").onclick=function(){
     var m=Number(document.getElementById("asMin").value||0);
     var n=(document.getElementById("asNote").value||"").trim();
     if(!m||m<1) return toast("اكتب عدد دقايق صحيح","bad");
-    if(!confirm("متأكد؟ هتضيف "+m+" دقيقة لـ "+name)) return;
-    rpc("api_owner_add_session",{p_owner:read(OK),p_player:pid,p_minutes:m,p_notes:n||null}).then(function(res){
+    if(!confirm("متأكد؟ هتضيف "+m+" دقيقة لـ "+name+(full?" — كاملة":" — نص المبلغ لو عدّت ٥ ساعات"))) return;
+    rpc("api_owner_add_session",{p_owner:read(OK),p_player:pid,p_minutes:m,p_notes:n||null,p_full:full}).then(function(res){
       if(res&&res.error) return toast(res.error,"bad");
-      toast("اتضافت "+res.minutes+" دقيقة ("+egp(res.money)+" جنيه)","ok");
+      toast("اتضافت "+res.minutes+" دقيقة ("+egp(res.money)+" جنيه)"+(res.half?" — اتحسبت نص":""),"ok");
       w.remove(); viewOwner();
     }).catch(function(){ toast("مشكلة في الاتصال — جرّب تاني","bad"); });
   };
