@@ -1376,13 +1376,13 @@ function syncTimer(cb){
     SYNCING=false;
     if(!res||res.error){ if(cb)cb(); return; }
     var s=res.session;
-    if(!s){ var c0=timerStart(); if(c0&&c0.pending){ if(cb)cb(); return; } setTimer(null); paintTimerCard(false); if(cb)cb(); return; }
+    if(!s){ var c0=timerStart(); if(c0&&c0.pending){ if(cb)cb(); return; } setTimer(null); if(!SESSION) viewPlayer(); if(cb)cb(); return; }
     var cur=timerStart();
     if(cur&&cur.id===s.id&&!!cur.pausedAt===(s.status==="paused")){ if(cb)cb(); return; }
     setTimer({id:s.id,started:new Date(s.started_at).getTime(),
       pausedTotal:(s.paused_seconds||0)*1000,
       pausedAt:(s.status==="paused"&&s.paused_at)?new Date(s.paused_at).getTime():null});
-    paintTimerCard(s.status==="paused");
+    if(!SESSION) viewPlayer();   // نعيد رسم الشاشة عشان كارت التايمر يظهر صح (مش «جاهز تذاكر»)
     if(cb)cb();
   }).catch(function(){ SYNCING=false; if(cb)cb(); });
 }
