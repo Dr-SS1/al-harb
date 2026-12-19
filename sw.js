@@ -1,6 +1,7 @@
 // خدمة الحرب — إشعارات + تثبيت + فتح من غير نت
 // الشبكة الأول دايمًا (عشان التحديثات توصل)، والكاش بديل بس لما النت يقطع
-var C = 'hamya-v1';
+// أي نشر جديد: غيّر رقم النسخة C وحدّث الصفحة — الـactivate بيمسح الكاش القديم
+var C = 'hamya-v2';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon.svg', './favicon-32.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function(e){
