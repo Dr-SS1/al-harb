@@ -939,7 +939,7 @@ function registerSW(){
       try{
         navigator.serviceWorker.addEventListener("controllerchange",function(){
           if(SW_RELOADED) return; SW_RELOADED=true;
-          try{ location.reload(); }catch(e){}
+          try{ toast("فيه نسخة جديدة — اقفل الصفحة وافتحها تاني","ok"); }catch(e){}
         });
       }catch(e){}
     }).catch(function(){});
@@ -1334,10 +1334,21 @@ function refresh(){
       sfx(res.player.boss_result==="win"?"win":"lose");
       if(res.player.boss_result==="win"){ celebrate("كسبت التحدي","جيشك صمد قصاد البوس"); confetti(34); }
     }
+    REFRESH_TRIES=0;
     viewPlayer();
     syncTimer();
-  }).catch(function(){toast("مفيش اتصال بالإنترنت","bad");});
+  }).catch(function(){
+    if(STATE){
+      if((REFRESH_TRIES=(REFRESH_TRIES||0)+1)<=3){
+        toast("النت ضعيف — بنحاول تاني","bad");
+        setTimeout(function(){ refresh(); },2500);
+        return;
+      }
+    }
+    toast("مفيش اتصال بالإنترنت","bad");
+  });
 }
+var REFRESH_TRIES=0;
 
 function timerStart(){try{return JSON.parse(read(TMR)||"null");}catch(e){return null;}}
 function setTimer(o){store(TMR,o?JSON.stringify(o):null);}
@@ -2001,11 +2012,11 @@ function shrinkImage(file,cb){
   reader.onload=function(){
     var img=new Image();
     img.onload=function(){
-      var max=900,w=img.width,h=img.height;
+      var max=720,w=img.width,h=img.height;
       if(w>h&&w>max){h=Math.round(h*max/w);w=max;} else if(h>=w&&h>max){w=Math.round(w*max/h);h=max;}
       var c=document.createElement("canvas");c.width=w;c.height=h;
       c.getContext("2d").drawImage(img,0,0,w,h);
-      cb(c.toDataURL("image/jpeg",0.6));
+      cb(c.toDataURL("image/jpeg",0.55));
     };
     img.onerror=function(){cb(null);};
     img.src=reader.result;
@@ -2035,7 +2046,7 @@ function saveSession(){
       store("hamya_nudge","1");
       try{ sessionStorage.setItem("duaAfter","1"); }catch(e){}
       STATE=res.state; viewPlayer();
-    }).catch(function(){BUSY=false;btn.disabled=false;btn.textContent="احسب الجلسة";toast("مشكلة في الاتصال","bad");});
+    }).catch(function(){BUSY=false;btn.disabled=false;btn.textContent="احسب الجلسة";toast("النت قطع وقت الحساب — الجلسة لسه مفتوحة، دوس «احسب الجلسة» تاني","bad");});
   });
 }
 var BUYSOUND={soldier:"soldier",sword:"weapon",spear:"weapon",bow:"weapon",shield:"weapon",
