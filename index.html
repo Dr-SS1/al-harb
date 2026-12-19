@@ -1331,6 +1331,7 @@ function seasonGate(cb){
 }
 function refresh(){
   var t=read(TK); if(!t) return viewJoin();
+  if(SESSION){ return; }   // فورم تسجيل الجلسة مفتوح — ماتعملش ريفريش يمسح الصورة والملاحظات
   rpc("api_state",{p_token:t,p_device:DEV}).then(function(res){
     if(res.error){
       if(!/الجلسة|uuid/i.test(res.error)){ toast(res.error,"bad"); return; }
@@ -1365,6 +1366,7 @@ function setTimer(o){store(TMR,o?JSON.stringify(o):null);}
 var SYNCING=false;
 function syncTimer(cb){
   var t=read(TK); if(!t){ setTimer(null); if(cb)cb(); return; }
+  if(SESSION){ if(cb)cb(); return; }   // فورم تسجيل الجلسة مفتوح — ماترجّعش التايمر ولا تمسح الفورم
   if(SYNCING) return; SYNCING=true;
   var cur0=timerStart();
   var pre=(cur0&&cur0.pending&&!cur0.id)
@@ -2089,6 +2091,10 @@ function saveSession(){
     if(!data){BUSY=false;btn.disabled=false;btn.textContent="احسب الجلسة";return toast("الصورة مش مقروءة","bad");}
     rpc("api_finish_session",{p_token:read(TK),p_session:SESSION.id,p_notes:notes,p_proof:data}).then(function(res){
       BUSY=false;
+      if(res.error&&res.done){
+        SESSION=null; btn.disabled=false; btn.textContent="احسب الجلسة";
+        toast(res.error,"bad"); refresh(); return;
+      }
       if(res.error){btn.disabled=false;btn.textContent="احسب الجلسة";return toast(res.error,"bad");}
       SESSION=null; sfx("win"); toast("+"+egp(res.money)+" جنيه · "+res.minutes+" دقيقة","ok");
       var extras=[];
@@ -2111,7 +2117,7 @@ function saveSession(){
           toast("الجلسة محفوظة ("+r2.minutes+" دقيقة) — الصورة هتترفع لوحدها لما النت يرجع","ok");
           refresh(); return;
         }
-        if(r2&&r2.error) return toast(r2.error,"bad");
+        if(r2&&r2.error){ if(r2.done){ SESSION=null; refresh(); } return toast(r2.error,"bad"); }
         toast("النت قطع — جرّب تاني، الجلسة لسه مفتوحة","bad");
       }).catch(function(){
         BUSY=false; btn.disabled=false; btn.textContent="احسب الجلسة";
