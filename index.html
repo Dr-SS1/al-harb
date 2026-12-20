@@ -1628,7 +1628,7 @@ function accountView(p){
     krow("قوة الدفاع",egp(p.defense))+
     krow("إجمالي المذاكرة",p.total_minutes+" دقيقة")+"</div>";
 
-  h+="<div class='card'><div class='row'><h3 style='margin:0'>الترتيب</h3>"+
+  h+="<div class='card'><div class='row'><h3 style='margin:0'>الترتيب</h3><span class='muted'>"+list.length+" لاعب</span></div>"+
     "<div style='display:flex;gap:6px'>"+
       "<button class='"+((!weekly&&!daily)?"dark":"buy")+"' style='width:auto;padding:6px 12px;font-size:12px' data-btab='all'>الكلي</button>"+
       "<button class='"+(daily?"dark":"buy")+"' style='width:auto;padding:6px 12px;font-size:12px' data-btab='day'>النهاردة</button>"+
@@ -1636,7 +1636,7 @@ function accountView(p){
     "</div></div>";
   if(!list.length) h+="<p class='muted' style='margin-top:8px'>لسه محدش دخل غيرك.</p>";
   else if(daily&&!list.some(function(r){return (r.minutes||0)>0;})) h+="<p class='muted' style='margin-top:8px'>لسه محدش سجّل مذاكرة النهاردة — كن أول واحد.</p>";
-  list.slice(0,10).forEach(function(r){
+  list.forEach(function(r){
     var medal=r.rank===1?"\uD83E\uDD47":r.rank===2?"\uD83E\uDD48":r.rank===3?"\uD83E\uDD49":(r.rank+".");
     h+="<div class='krow' style='"+(r.me?"background:#fff7e0;border-radius:10px;padding:8px 6px":"")+"'>"+
       "<span>"+medal+" "+esc(r.name)+(r.me?" (انت)":"")+"</span>"+
@@ -1646,7 +1646,7 @@ function accountView(p){
   var ab=(b.absent||[]);
   if(ab.length){
     h+="<div class='card'><div class='row'><h3 style='margin:0'>غايبين</h3><span class='muted'>"+ab.length+"</span></div>"+
-      "<p class='muted' style='margin:6px 0 8px;line-height:1.8'>من غير جلسة من ٣ أيام. حساباتهم لسه موجودة، وأول ما يعملوا جلسة يرجعوا للترتيب.</p>";
+      "<p class='muted' style='margin:6px 0 8px;line-height:1.8'>من غير جلسة من ٣ أيام — بس ظاهرين في الترتيب برضه. حساباتهم لسه موجودة.</p>";
     ab.forEach(function(r){
       h+="<div class='krow' style='"+(r.me?"background:#fff7e0;border-radius:10px;padding:8px 6px":"")+"'>"+
         "<span>"+esc(r.name)+(r.me?" (انت)":"")+"</span>"+
