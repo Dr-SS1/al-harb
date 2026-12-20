@@ -1712,7 +1712,6 @@ function viewPlayer(){
         "<div class='startslogan'>افتح الكتاب وابني جيشك</div></div></div>"+
       "<div class='chips'>"+
         "<span class='chip'>"+icon("coin",14)+" الدقيقة "+st.minute_price+" جنيه</span>"+
-        "<span class='chip'>"+icon("bolt",14)+" ملاحظات 40 حرف +20%</span>"+
         "<span class='chip'>"+icon("camera",14)+" صورة اختيارية</span>"+
       "</div>"+
       "<button id='startBtn' class='cta startbtn'>"+icon("play",20)+" ابدأ الجلسة</button></div>";
@@ -2222,7 +2221,6 @@ function saveSession(){
     SESSION=null; setPendingPayload(null); sfx("win");
     toast("+"+egp(res.money)+" جنيه · "+res.minutes+" دقيقة","ok");
     var extras=[];
-    if(res.prod_pct) extras.push("+"+res.prod_pct+"% إنتاج");
     if(res.streak_pct) extras.push("+"+res.streak_pct+"% ستريك");
     if(res.forgot) extras.push("الجلسة كانت طويلة فاتحسبت نص");
     celebrate("+"+egp(res.money)+" جنيه", res.minutes+" دقيقة مذاكرة"+(extras.length?" · "+extras.join(" · "):""));
@@ -2469,7 +2467,6 @@ function addSessionModal(pid,name){
       "<button id='asFull' style='flex:1;padding:9px 10px;font-size:13px;border-radius:12px;border:1px solid #d0d5dd;background:#fff;color:#111;font-weight:800'>كاملة</button></div>"+
     "<div class='muted' style='font-size:12px;margin-top:6px'>لو الدقايق أكتر من ٥ ساعات بتتحسب نص المبلغ زي الجلسة الطويلة. اختار «كاملة» لو عايز تتضاف كلها.</div>"+
     "<div style='height:10px'></div><label>ملاحظات / سبب (اختياري)</label><input id='asNote' autocomplete='off'>"+
-    "<div class='muted' style='font-size:12px;margin-top:6px'>لو الملاحظات ٤٠ حرف أو أكتر بيتحسب بونص الإنتاج +٢٠٪.</div>"+
     "<div style='display:flex;gap:8px;margin-top:12px'><button id='asOk' style='flex:1'>أضف الجلسة</button>"+
     "<button class='ghost' id='asCancel' style='width:auto;padding:8px 14px'>إلغاء</button></div></div>";
   document.body.appendChild(w);
@@ -2593,7 +2590,6 @@ function renderOwner(){
     "<label>سعر الجندي</label><input id='s_soldier_price' type='number' value='"+st.soldier_price+"'>"+
     "<label>قوة البوس</label><input id='s_boss_power' type='number' value='"+st.boss_power+"'>"+
     "<label>حد التايمر المنسي (ساعات)</label><input id='s_forgot_hours' type='number' value='"+(st.forgot_hours!=null?st.forgot_hours:5)+"'>"+
-    "<label>أقل حروف للملاحظات لمكافأة الإنتاج (+20%)</label><input id='s_prod_min_chars' type='number' value='"+(st.prod_min_chars!=null?st.prod_min_chars:40)+"'>"+
     "<div style='height:12px'></div><button id='saveSet'>حفظ</button></div>";
 
   app.innerHTML=h+navBar();
@@ -2674,7 +2670,7 @@ function renderOwner(){
     };
   });
   document.getElementById("saveSet").onclick=function(){
-    var keys=["days","minute_price","food_price","soldier_price","boss_power","forgot_hours","prod_min_chars"],chain=Promise.resolve();
+    var keys=["days","minute_price","food_price","soldier_price","boss_power","forgot_hours"],chain=Promise.resolve();
     keys.forEach(function(k){
       chain=chain.then(function(){
         return rpc("api_owner_set",{p_owner:read(OK),p_key:k,p_value:String(document.getElementById("s_"+k).value)});
