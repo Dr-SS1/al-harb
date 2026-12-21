@@ -901,9 +901,10 @@ function hoursToRollover(){
   return left/3600;
 }
 function nextAtkHours(){
+  var at=STATE&&STATE.next_attack_at;
+  if(at){ var t=Date.parse(at); if(!isNaN(t)) return Math.max(0,(t-Date.now())/3600000); }
   var p=(STATE&&STATE.player)||{}, cur=Number(p.day_no||1), n=Number((STATE&&STATE.next_attack_day)||cur);
-  var extra=Math.max(0,(n-cur))*24;
-  return hoursToRollover()+extra;
+  return hoursToRollover()+Math.max(0,(n-cur))*24;
 }
 function atkText(){
   var h=nextAtkHours(), hh=Math.floor(h), mm=Math.round((h-hh)*60);
@@ -1819,7 +1820,7 @@ function viewPlayer(){
   if(TAB==="kingdom") body=kingdom;
   else if(TAB==="army") body=sceneSVG(p,nw)+army+shop;
   else if(TAB==="account") body=accountView(p);
-  else body=welcome(p)+surpriseCard(p)+attackBanner(p)+nowCard()+hungerCard(p)+duaCard(tm)+pendingCard()+timerCard+tasksCard(p)+today+days;
+  else body=welcome(p)+((STATE&&STATE.surprise_window&&!STATE.surprise_hit)?surpriseCard(p):attackBanner(p))+nowCard()+hungerCard(p)+duaCard(tm)+pendingCard()+timerCard+tasksCard(p)+today+days;
   if(TAB==="account"&&!BOARD){ loadBoard(function(){viewPlayer();}); }
   if(TAB==="account"){
     rpc("api_teams",{p_token:read(TK)}).then(function(res){
