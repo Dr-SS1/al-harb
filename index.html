@@ -945,13 +945,14 @@ function surpriseCard(p){
 }
 function attackBanner(p){
   if(p.boss_result) return "";
-  var atkToday=(STATE&&STATE.attack_today)===true;
+  if(!(STATE&&STATE.next_attack_at)) return "";
+  var atkToday=nextAtkHours()<=24;
   var ds=Number(p.defend_streak||0), prog=ds%3, show=(ds>0?(prog===0?3:prog):0);
   var sline="<div style='margin-top:8px;font-weight:800;font-size:13px;color:#3a2b12'>"+
     (ds>0?("صمدت "+show+" من 3"+(ds>=3?(" · إجمالي "+ds+" صمود"):"")):"لسه ما صمدتش ولا مرة — 3 صمود ورا بعض بيدّوك سلاح")+"</div>";
   return "<div class='card atk"+(atkToday?"":" calm")+"'><div class='row'><div style='display:flex;align-items:center;gap:10px'>"+
     "<div style='font-size:30px;line-height:1'>"+(atkToday?"\u26A0\uFE0F":"\uD83D\uDEE1\uFE0F")+"</div>"+
-    "<div><div class='atklbl'>"+(atkToday?"الهجوم النهاردة":"مفيش هجوم النهاردة — الهجوم الجاي")+"</div><div class='atkbig' id='atkbig'>"+atkText()+"</div></div>"+
+    "<div><div class='atklbl'>الهجوم الجاي</div><div class='atkbig' id='atkbig'>"+atkText()+"</div></div>"+
     "</div><div class='atkdot'></div></div>"+sline+"</div>";
 }
 var ATKT=null;
@@ -1022,8 +1023,10 @@ function scheduleNotifs(){
   if(notifState()!=="granted"||!STATE) return;
   var p=STATE.player, now=Date.now(), mid=new Date(); mid.setHours(24,0,0,0);
   var toMid=mid.getTime()-now;
-  if(!p.boss_result && STATE.attack_today===true && toMid>3900000)
-    NT.atk=setTimeout(function(){ notify("\u26A0\uFE0F الهجوم الجاي بعد ساعة","جهّز جيشك أو ذاكر شوية قبل ما اليوم يخلص."); },toMid-3600000);
+  var atkMs=STATE.next_attack_at?Date.parse(STATE.next_attack_at):0;
+  if(!p.boss_result && atkMs && atkMs-Date.now()>60000)
+    NT.atk=setTimeout(function(){ notify("\u26A0\uFE0F الهجوم الجاي بعد ساعة","جهّز جيشك أو ذاكر شوية قبل الهجوم."); },Math.max(3000,atkMs-Date.now()-3600000));
+
   if(p.food_due>0 && Number(p.money)<Number(p.food_due))
     NT.food=setTimeout(function(){ notify("الأكل هيخلص","فلوسك مش مكفية لأكل الجيش بكرة. ذاكر واكسب."); },12000);
   var tm=timerStart();
@@ -1500,7 +1503,7 @@ function startAlarm(){
   if(!el){ el=document.createElement("div"); el.id="alarmveil"; el.className="alarmveil"; document.body.appendChild(el); }
   try{ document.addEventListener("pointerdown",function(){ try{ var a=ac(); if(a&&a.state==="suspended") a.resume(); }catch(e){} },{once:true}); }catch(e){}
   function tick(){
-    var mins=hoursToRollover()*60;
+    var mins=nextAtkHours()*60;
     var lvl=Math.max(0,Math.min(1,1-(mins/180)));
     el.style.opacity=(0.05+0.70*lvl).toFixed(2);
     if(mins<=60){
@@ -1567,26 +1570,26 @@ function battleScene(day,p){
   T(end,8200);
 }
 function nightRowsHTML(p,s,seen){
-  var rows=(s.days||[]).filter(function(d){return d.day_no>=seen && d.day_no<p.day_no;});
+  var rows=(s.days||[]).filter(function(d){return d.day_no===seen;});
   var h="";
   var top=(s&&s.last_day_top)||[];
   if(top.length){
     var medals=["\uD83E\uDD47","\uD83E\uDD48","\uD83E\uDD49"];
     h+="<div class='card' style='margin:8px 0;background:#fff8e6;border:2px solid #ffcf5c'>"+
-      "<b style='font-size:15px'>\uD83C\uDFC6 أبطال يوم "+(p.day_no-1)+"</b>";
+      "<b style='font-size:15px'>\uD83C\uDFC6 أبطال يوم "+seen+"</b>";
     top.forEach(function(t,i){
       h+="<div class='krow' style='margin-top:4px'><span>"+(medals[i]||(t.rank+"."))+" "+esc(t.name)+"</span><b>"+(t.minutes||0)+" دقيقة</b></div>";
     });
     h+="<div class='muted' style='font-size:12px;margin-top:6px'>الترتيب اليومي بيتصفّر كل يوم — النهاردة فرصتك.</div></div>";
   }
-  if(!rows.length) h+="<p class='center muted'>مفيش أيام عدت.</p>";
+  if(!rows.length) h+="<p class='center muted'>مفيش تفاصيل لليوم ده.</p>";
   rows.forEach(function(d){
     h+="<div class='card' style='margin:8px 0'><b>يوم "+d.day_no+"</b>"+
       "<div class='muted'>مذاكرة: "+d.studied_minutes+" دقيقة · فلوس: "+egp(d.earned)+" جنيه</div>"+
       "<div class='muted'>أكل: "+egp(d.food_paid)+" جنيه"+(d.fed?"":" · الجيش جاع")+"</div>"+
       (d.attacks?("<div class='muted'>هجوم "+egp(d.attack_power)+" قصاد دفاع "+egp(d.defense_power)+" — "+
         (d.result==="win"?"صمدت":"خسرت "+(d.soldiers_lost||0)+" جندي")+"</div>")
-        :"<div class='muted'>مفيش هجوم النهاردة.</div>")+
+        :"<div class='muted'>مفيش هجوم في اليوم ده.</div>")+
       (((d.prisoners>0)||d.loot)?("<div class='muted' style='color:#0f7a5f;font-weight:800'>"+
         (d.prisoners>0?("أسرت "+d.prisoners+" جندي"):"")+((d.prisoners>0&&d.loot)?" · ":"")+
         (d.loot?("غنمت "+d.loot):"")+"</div>"):"")+
@@ -1594,16 +1597,16 @@ function nightRowsHTML(p,s,seen){
   });
   return h;
 }
-/* تقرير الليالي: بيتفتح لوحده على أي تاب (وحتى لو فورم الجلسة مفتوح) — عشان ما يتوهش */
+/* تقرير آخر يوم خلص: بيطلع لوحده أول ما تفتح، مرة واحدة لكل يوم */
 function maybeNight(force){
   if(!STATE) return false;
   var p=STATE.player, s=STATE;
   if(!p||p.boss_result) return false;
-  var seen=Number(read("seenDay")||0);
-  if(!seen){ seen=Math.max(1,(p.day_no||1)-1); store("seenDay",String(seen)); }
-  if(!force && (p.day_no||1)<=seen) return false;
+  var last=Number(p.day_no||1)-1;
+  if(last<1) return false;
+  if(!force && read("nightSeen_"+last)==="1") return false;
   if(document.getElementById("night")) return true;
-  var rows=(s.days||[]).filter(function(d){return d.day_no>=seen && d.day_no<p.day_no;});
+  var rows=(s.days||[]).filter(function(d){return d.day_no===last;});
   if(!rows.length && !force) return false;
   var wrap=document.createElement("div");
   wrap.className="night"; wrap.id="night";
@@ -1611,13 +1614,13 @@ function maybeNight(force){
     "<div class='center' style='font-size:34px'>\uD83C\uDF19</div>"+
     "<h2 class='center' style='margin:0 0 2px'>تقارير الليالي</h2>"+
     "<p class='muted center'>اللي حصل وانت مش موجود</p>"+
-    nightRowsHTML(p,s,seen)+
+    nightRowsHTML(p,s,last)+
     "<button id='nightOk'>تمام، نبدأ</button></div>";
   document.body.appendChild(wrap);
   var atkRows=rows.filter(function(d){return d.attacks;});
   if(atkRows.length){ setTimeout(function(){ battleScene(atkRows[atkRows.length-1], p); },380); }
   var ok=document.getElementById("nightOk");
-  if(ok) ok.onclick=function(){ store("seenDay",String(p.day_no)); sfx("page"); wrap.remove(); };
+  if(ok) ok.onclick=function(){ store("nightSeen_"+last,"1"); sfx("page"); wrap.remove(); };
   return true;
 }
 function loadBoard(cb){
@@ -1839,7 +1842,7 @@ function viewPlayer(){
   app.innerHTML="<div class='page'>"+head+warn+body+navBar()+"</div>";
   if(TAB==="study") loadNow();
 
-  if(p&&!p.boss_result&&STATE&&STATE.attack_today===true) startAlarm(); else stopAlarm();
+  if(p&&!p.boss_result&&STATE&&STATE.next_attack_at&&nextAtkHours()<=1) startAlarm(); else stopAlarm();
   maybeNight();
   var sndb=document.getElementById("sndBtn");
   if(sndb) sndb.onclick=function(){ var v=sndOn(); try{localStorage.setItem("snd",v?"0":"1");}catch(e){}
