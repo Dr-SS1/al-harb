@@ -932,6 +932,16 @@ function loadNow(){
     }).join("");
   }).catch(function(){});
 }
+function surpriseCard(p){
+  var w=STATE&&STATE.surprise_window;
+  if(!w||STATE.surprise_hit) return "";
+  return "<div class='card atk' style='background:linear-gradient(180deg,#fff1f1,#ffe3e3);border:2px solid #b42318'>"+
+    "<div class='row'><div style='display:flex;align-items:center;gap:10px'>"+
+    "<div style='font-size:30px;line-height:1'>\u26A0\uFE0F</div>"+
+    "<div><div class='atklbl' style='color:#8f1d14'>هجوم مفاجئ جاي</div>"+
+    "<div style='font-weight:900;color:#7a2a22;font-size:15px'>خلال اليومين الجايين، في أي وقت — ومش هجوم ضعيف.</div></div></div></div>"+
+    "<div class='muted' style='margin-top:8px;font-weight:800'>جهّز دفاعك: جنود وسلاح وسور. مفيش عدّاد لأن مفيش وقت معروف.</div></div>";
+}
 function attackBanner(p){
   if(p.boss_result) return "";
   var atkToday=(STATE&&STATE.attack_today)===true;
@@ -1809,7 +1819,7 @@ function viewPlayer(){
   if(TAB==="kingdom") body=kingdom;
   else if(TAB==="army") body=sceneSVG(p,nw)+army+shop;
   else if(TAB==="account") body=accountView(p);
-  else body=welcome(p)+attackBanner(p)+nowCard()+hungerCard(p)+duaCard(tm)+pendingCard()+timerCard+tasksCard(p)+today+days;
+  else body=welcome(p)+surpriseCard(p)+attackBanner(p)+nowCard()+hungerCard(p)+duaCard(tm)+pendingCard()+timerCard+tasksCard(p)+today+days;
   if(TAB==="account"&&!BOARD){ loadBoard(function(){viewPlayer();}); }
   if(TAB==="account"){
     rpc("api_teams",{p_token:read(TK)}).then(function(res){
