@@ -1644,7 +1644,7 @@ function playBattles(){
 function startOnOpen(){
   if(window.__openSeq) return; window.__openSeq=1;
   if(playBattles()) return;
-  startOnOpen();
+  maybeNight();
 }
 function loadBoard(cb){
   rpc("api_board",{p_token:read(TK)}).then(function(r){
@@ -1866,7 +1866,7 @@ function viewPlayer(){
   if(TAB==="study") loadNow();
 
   if(p&&!p.boss_result&&STATE&&STATE.next_attack_at&&nextAtkHours()<=1) startAlarm(); else stopAlarm();
-  maybeNight();
+  startOnOpen();
   var sndb=document.getElementById("sndBtn");
   if(sndb) sndb.onclick=function(){ var v=sndOn(); try{localStorage.setItem("snd",v?"0":"1");}catch(e){}
     sndb.textContent=v?"\uD83D\uDD07":"\uD83D\uDD0A"; if(!v)sfx("tap"); };
