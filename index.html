@@ -1521,8 +1521,9 @@ function stopAlarm(){
   if(el){ el.classList.remove("on"); el.style.opacity="0"; }
 }
 /* ===== مشهد الهجوم ===== */
-function battleScene(day,p){
+function battleScene(day,p,cb){
   if(!day) return;
+  if(typeof cb==="function") end.cb=cb;
   var lost=day.soldiers_lost||0, win=day.result==="win";
   var mine=Math.max(3,Math.min(9,p.soldiers||0)), foes=6, i;
   var h="<div class='battle' id='battle'><div class='bsun'></div><div class='bground'></div>"+
@@ -1548,6 +1549,7 @@ function battleScene(day,p){
   function end(){
     clearAll();
     var b=document.getElementById("battle"); if(b&&b.parentNode) b.parentNode.removeChild(b);
+    if(typeof arguments!=='undefined'&&end.cb){ var f=end.cb; end.cb=null; setTimeout(f,120); }
   }
   T(function(){ var b=document.getElementById("ben"); if(b) b.classList.remove("bob"); },2500);
   T(function(){
@@ -1617,11 +1619,32 @@ function maybeNight(force){
     nightRowsHTML(p,s,last)+
     "<button id='nightOk'>تمام، نبدأ</button></div>";
   document.body.appendChild(wrap);
-  var atkRows=rows.filter(function(d){return d.attacks;});
-  if(atkRows.length){ setTimeout(function(){ battleScene(atkRows[atkRows.length-1], p); },380); }
   var ok=document.getElementById("nightOk");
   if(ok) ok.onclick=function(){ store("nightSeen_"+last,"1"); sfx("page"); wrap.remove(); };
   return true;
+}
+function mapBattle(b){ return {soldiers_lost:b.lost||0, result:(b.won?"win":"lose"), attack_power:b.power, defense_power:b.defense, prisoners:b.prisoners||0, loot:null}; }
+var BATTLEQ=[];
+function nextBattle(){
+  if(!BATTLEQ.length){ maybeNight(); return; }
+  var b=BATTLEQ.shift();
+  store("lastBattleId",String(b.id));
+  battleScene(mapBattle(b), STATE.player, nextBattle);
+}
+function playBattles(){
+  var list=(STATE&&STATE.battles)||[];
+  if(!list.length) return false;
+  var last=Number(read("lastBattleId")||0);
+  var pend=list.filter(function(b){ return Number(b.id)>last; });
+  if(!pend.length) return false;
+  BATTLEQ=pend.slice();
+  nextBattle();
+  return true;
+}
+function startOnOpen(){
+  if(window.__openSeq) return; window.__openSeq=1;
+  if(playBattles()) return;
+  startOnOpen();
 }
 function loadBoard(cb){
   rpc("api_board",{p_token:read(TK)}).then(function(r){
