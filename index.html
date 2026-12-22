@@ -419,6 +419,18 @@ a{color:var(--gold)}
 .atkdot{background:var(--red)}
 .side{color:var(--ink)}
 .night{background:rgba(8,14,28,.72)}
+.awveil{position:fixed;inset:0;z-index:125;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,14,28,.74);animation:awIn .22s ease-out}
+@keyframes awIn{from{opacity:0}to{opacity:1}}
+.awcard{width:100%;max-width:380px;background:linear-gradient(180deg,#14213D,#20304F);border:3px solid #E9B949;border-radius:22px;padding:20px 18px;text-align:center;color:#FBF5E9;box-shadow:0 22px 50px rgba(0,0,0,.5);animation:awPop .4s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes awPop{from{transform:scale(.86);opacity:0}to{transform:scale(1);opacity:1}}
+.awico{width:98px;height:98px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(233,185,73,.38),rgba(233,185,73,.05) 72%);border:2px solid rgba(233,185,73,.6)}
+.awttl{font-size:21px;font-weight:900;color:#E9B949;margin:0}
+.awsub{font-size:13.5px;color:#CBD5E1;margin-top:5px}
+.awnm{font-size:27px;font-weight:900;margin-top:10px;color:#fff}
+.awrow{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(233,185,73,.28);border-radius:12px;padding:10px 12px;margin-top:8px;font-weight:800;font-size:14px}
+.awrow b{color:#7ee0c2;font-size:15px}
+.awbtn{margin-top:14px;width:100%;padding:13px;border-radius:12px;border:0;background:linear-gradient(180deg,#F2C14E,#D9A227);color:#22190A;font-weight:900;font-size:15px}
+body.rm .awcard{animation:none}
 .nightcard{background:var(--paper);border:3px solid var(--gold);color:var(--ink)}
 .nightcard h1,.nightcard h2,.nightcard h3{color:var(--ink)}
 .nightcard .muted{color:var(--ink2)}
@@ -594,6 +606,7 @@ function sfx(n){
   else if(n==="build"){tone(280,.12,"square",.055);tone(200,.16,"square",.05,.1);tone(430,.22,"triangle",.045,.2);}
   else if(n==="wall"){tone(170,.16,"square",.06);tone(230,.2,"square",.05,.13);}
   else if(n==="upgrade"){tone(700,.09,"triangle",.05);tone(930,.09,"triangle",.05,.09);tone(1180,.2,"triangle",.05,.18);}
+  else if(n==="award"){tone(659,.12,"triangle",.05);tone(880,.12,"triangle",.05,.12);tone(1319,.26,"triangle",.05,.24);tone(1760,.2,"sine",.032,.34);}
   else if(n==="page"){tone(540,.05,"sine",.03);}
 }
 document.addEventListener("click",function(e){
@@ -1639,9 +1652,52 @@ function maybeNight(force){
   return true;
 }
 function mapBattle(b){ return {soldiers_lost:b.lost||0, result:(b.won?"win":"lose"), attack_power:b.power, defense_power:b.defense, prisoners:b.prisoners||0, loot:null}; }
+/* ===== مشهد السلاح: أول ما تاخد سلاح بعد ٣ صمود ===== */
+function weaponScene(a,cb){
+  if(!a) return;
+  var nm=a.item||"سلاح";
+  var ic=(nm==="سيف")?"sword":((nm==="درع")?"shield":"spear");
+  var wrap=document.createElement("div");
+  wrap.className="awveil"; wrap.id="awveil";
+  wrap.innerHTML="<div class='awcard'>"+
+    "<div class='awico'>"+icon(ic,54)+"</div>"+
+    "<h2 class='awttl'>صمدت ٣ صمود ورا بعض</h2>"+
+    "<div class='awsub'>والجيش جاب مكافأة</div>"+
+    "<div class='awnm'>خدت "+esc(nm)+"</div>"+
+    "<div class='awrow'><span>زوّد دفاعك</span><b>+"+egp(a.def_add||0)+"</b></div>"+
+    "<div class='awrow'><span>قوة دفاعك بقت</span><b>"+egp(a.def_after||0)+"</b></div>"+
+    "<div class='awsub' style='margin-top:10px'>لاقي ال"+esc(nm)+" في تاب الجيش.</div>"+
+    "<button class='awbtn' id='awok'>تمام</button></div>";
+  document.body.appendChild(wrap);
+  sfx("award"); confetti(26);
+  var closed=false;
+  function done(){ if(closed) return; closed=true;
+    if(wrap.parentNode) wrap.remove();
+    if(typeof cb==="function") setTimeout(cb,140);
+  }
+  var b=document.getElementById("awok"); if(b) b.onclick=done;
+  setTimeout(done,9000);
+}
+var AWARDQ=[];
+function nextAward(){
+  if(!AWARDQ.length){ maybeNight(); return; }
+  var a=AWARDQ.shift();
+  store("lastAwardId",String(a.id));
+  weaponScene(a, nextAward);
+}
+function playAwards(){
+  var list=(STATE&&STATE.awards)||[];
+  if(!list.length) return false;
+  var last=Number(read("lastAwardId")||0);
+  var pend=list.filter(function(a){ return Number(a.id)>last; });
+  if(!pend.length) return false;
+  AWARDQ=pend.slice();
+  nextAward();
+  return true;
+}
 var BATTLEQ=[];
 function nextBattle(){
-  if(!BATTLEQ.length){ maybeNight(); return; }
+  if(!BATTLEQ.length){ if(playAwards()) return; maybeNight(); return; }
   var b=BATTLEQ.shift();
   store("lastBattleId",String(b.id));
   battleScene(mapBattle(b), STATE.player, nextBattle);
@@ -1659,6 +1715,7 @@ function playBattles(){
 function startOnOpen(){
   if(window.__openSeq) return; window.__openSeq=1;
   if(playBattles()) return;
+  if(playAwards()) return;
   maybeNight();
 }
 function loadBoard(cb){
