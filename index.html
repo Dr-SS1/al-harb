@@ -1670,6 +1670,13 @@ function weaponScene(a,cb){
     "<button class='awbtn' id='awok'>تمام</button></div>";
   document.body.appendChild(wrap);
   sfx("award"); confetti(26);
+  try{
+    var a0=ac();
+    if(a0 && a0.state!=="running"){
+      var once=function(){ try{a0.resume();}catch(e){} sfx("award"); try{document.removeEventListener("pointerdown",once);}catch(e){} };
+      document.addEventListener("pointerdown",once);
+    }
+  }catch(e){}
   var closed=false;
   function done(){ if(closed) return; closed=true;
     if(wrap.parentNode) wrap.remove();
