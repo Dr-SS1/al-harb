@@ -954,17 +954,22 @@ function attackBanner(p){
     "</div><div class='atkdot'></div></div></div>";
 }
 function streakCard(p){
-  var ds=Number(p.defend_streak||0), prog=ds%3, show=(ds>0?(prog===0?3:prog):0);
+  var ds=Math.max(0,Math.min(3,Number(p.defend_streak||0)));
   var dots="";
-  for(var i=1;i<=3;i++) dots+="<span class='sdot"+(i<=show?" on":"")+"'></span>";
+  for(var i=1;i<=3;i++) dots+="<span class='sdot"+(i<=ds?" on":"")+"'></span>";
   var line, sub;
-  if(ds<=0){ line="لسه ما صمدتش ولا مرة"; sub="3 صمود ورا بعض = سلاح في الجيش."; }
-  else if(prog===0){ line="صمدت 3 من 3 — خدت سلاح"; sub="إجمالي "+ds+" صمود ورا بعض. الجاي بعد 3 كمان."; }
-  else { line="صمدت "+show+" من 3"; sub="إجمالي "+ds+" صمود ورا بعض · فاضل "+(3-prog)+" وتاخد سلاح."; }
+  if(ds<=0){ line="0 من 3"; sub="3 صمود ورا بعض = سلاح في الجيش."; }
+  else { line="صمدت "+ds+" من 3"; sub="فاضل "+(3-ds)+" وتاخد سلاح."; }
+  var award="";
+  var aw=(STATE&&STATE.streak_award_at)?Date.parse(STATE.streak_award_at):0;
+  if(ds<=0 && aw && (Date.now()-aw)<86400000 && STATE.streak_award_item){
+    award="<div style='margin-top:8px;font-weight:800;font-size:13px;color:#1F5B36;background:rgba(31,122,61,.10);border:1px solid rgba(31,122,61,.35);border-radius:10px;padding:7px 9px'>خدت "+esc(STATE.streak_award_item)+" بعد ٣ صمود — لاقيه في تاب الجيش.</div>";
+  }
   return "<div class='card' id='streakCard'><div class='row'><div><div class='atklbl' style='color:#1F5B36'>عدّاد الصمود</div>"+
     "<div style='font-weight:900;font-size:16px;margin-top:2px'>"+line+"</div></div><div class='srow'>"+dots+"</div></div>"+
-    "<div class='muted' style='margin-top:6px;font-size:12px'>"+sub+"</div></div>";
+    "<div class='muted' style='margin-top:6px;font-size:12px'>"+sub+"</div>"+award+"</div>";
 }
+
 var ATKT=null;
 function startAtkClock(){
   if(ATKT){ clearInterval(ATKT); ATKT=null; }
