@@ -216,6 +216,7 @@ a{color:var(--gold2)}
 .atklbl{font-size:13px;font-weight:800;color:#b91c1c}
 .atkbig{font-size:25px;font-weight:900;color:#dc2626;line-height:1.25;font-variant-numeric:tabular-nums}
 .atkdot{width:12px;height:12px;border-radius:99px;background:#ef4444;animation:atkpulse 1.5s ease-in-out infinite}
+.srow{display:flex;gap:7px;align-items:center}.sdot{width:13px;height:13px;border-radius:99px;background:rgba(20,33,61,.14);border:1px solid rgba(20,33,61,.18)}.sdot.on{background:#1F7A3D;border-color:#1F7A3D}
 @keyframes atkpulse{50%{transform:scale(1.55);opacity:.45}}
 body.rm .cloud,body.rm .sway,body.rm .flut,body.rm .sun,body.rm .pop,body.rm .torch,
 body.rm .wallshine,body.rm .dust,body.rm .spark,body.rm .page,body.rm .skl,body.rm .timer.live,
@@ -947,13 +948,22 @@ function attackBanner(p){
   if(p.boss_result) return "";
   if(!(STATE&&STATE.next_attack_at)) return "";
   var atkToday=nextAtkHours()<=24;
-  var ds=Number(p.defend_streak||0), prog=ds%3, show=(ds>0?(prog===0?3:prog):0);
-  var sline="<div style='margin-top:8px;font-weight:800;font-size:13px;color:#3a2b12'>"+
-    (ds>0?("صمدت "+show+" من 3"+(ds>=3?(" · إجمالي "+ds+" صمود"):"")):"لسه ما صمدتش ولا مرة — 3 صمود ورا بعض بيدّوك سلاح")+"</div>";
   return "<div class='card atk"+(atkToday?"":" calm")+"'><div class='row'><div style='display:flex;align-items:center;gap:10px'>"+
     "<div style='font-size:30px;line-height:1'>"+(atkToday?"\u26A0\uFE0F":"\uD83D\uDEE1\uFE0F")+"</div>"+
     "<div><div class='atklbl'>الهجوم الجاي</div><div class='atkbig' id='atkbig'>"+atkText()+"</div></div>"+
-    "</div><div class='atkdot'></div></div>"+sline+"</div>";
+    "</div><div class='atkdot'></div></div></div>";
+}
+function streakCard(p){
+  var ds=Number(p.defend_streak||0), prog=ds%3, show=(ds>0?(prog===0?3:prog):0);
+  var dots="";
+  for(var i=1;i<=3;i++) dots+="<span class='sdot"+(i<=show?" on":"")+"'></span>";
+  var line, sub;
+  if(ds<=0){ line="لسه ما صمدتش ولا مرة"; sub="3 صمود ورا بعض = سلاح في الجيش."; }
+  else if(prog===0){ line="صمدت 3 من 3 — خدت سلاح"; sub="إجمالي "+ds+" صمود ورا بعض. الجاي بعد 3 كمان."; }
+  else { line="صمدت "+show+" من 3"; sub="إجمالي "+ds+" صمود ورا بعض · فاضل "+(3-prog)+" وتاخد سلاح."; }
+  return "<div class='card' id='streakCard'><div class='row'><div><div class='atklbl' style='color:#1F5B36'>عدّاد الصمود</div>"+
+    "<div style='font-weight:900;font-size:16px;margin-top:2px'>"+line+"</div></div><div class='srow'>"+dots+"</div></div>"+
+    "<div class='muted' style='margin-top:6px;font-size:12px'>"+sub+"</div></div>";
 }
 var ATKT=null;
 function startAtkClock(){
@@ -1829,7 +1839,7 @@ function viewPlayer(){
 
   var hrs=Math.max(0,Math.round((new Date(new Date().setHours(24,0,0,0))-new Date())/3600000));
   var hold=p.food_due>0?Math.floor(p.money/p.food_due):0;
-  var kingdom=attackBanner(p)+stats+foodCard(p)+
+  var kingdom=attackBanner(p)+streakCard(p)+stats+foodCard(p)+
     "<div class='card'><h3>الموارد</h3>"+
       krow("الفلوس",egp(p.money)+" جنيه")+
       krow("الجنود",p.soldiers)+
@@ -1846,7 +1856,7 @@ function viewPlayer(){
   if(TAB==="kingdom") body=kingdom;
   else if(TAB==="army") body=sceneSVG(p,nw)+army+shop;
   else if(TAB==="account") body=accountView(p);
-  else body=welcome(p)+((STATE&&STATE.surprise_window&&!STATE.surprise_hit)?surpriseCard(p):attackBanner(p))+nowCard()+hungerCard(p)+duaCard(tm)+pendingCard()+timerCard+tasksCard(p)+today+days;
+  else body=welcome(p)+((STATE&&STATE.surprise_window&&!STATE.surprise_hit)?surpriseCard(p):attackBanner(p))+streakCard(p)+nowCard()+hungerCard(p)+duaCard(tm)+pendingCard()+timerCard+tasksCard(p)+today+days;
   if(TAB==="account"&&!BOARD){ loadBoard(function(){viewPlayer();}); }
   if(TAB==="account"){
     rpc("api_teams",{p_token:read(TK)}).then(function(res){
