@@ -940,8 +940,8 @@ function loadNow(){
     var n=(r&&r.count)||0;
     var list=r&&r.list;
     if(c) c.textContent=n?(n+" بيذاكروا"):"";
-    if(!n){ b.innerHTML="<b>مفيش حد بيذاكر دلوقتي — خليكي أول واحدة.</b>"; return; }
-    if(!list||!list.length){ b.innerHTML="<b>"+n+" بيذاكروا دلوقتي — خليكي معاهم.</b>"; return; }
+    if(!n){ b.innerHTML="<b>مفيش حد بيذاكر دلوقتي — خليك أول واحد.</b>"; return; }
+    if(!list||!list.length){ b.innerHTML="<b>"+n+" بيذاكروا دلوقتي — خليك معاهم.</b>"; return; }
     b.innerHTML=list.map(function(x){
       return "<div class='krow'><span>"+esc(x.name)+"</span><b>"+(x.minutes||0)+" دقيقة</b></div>";
     }).join("");
@@ -1074,7 +1074,7 @@ function installCard(){
   var line;
   if(inAppBrowser()) line="إنت فاتح اللعبة جوه تطبيق (واتساب/انستجرام). انسخ اللينك وافتحه في كروم، وبعدها ثبّتها من هناك.";
   else if(DEFERRED_INSTALL) line="دوس «ثبّت اللعبة» وهتطلعلك نافذة التثبيت من كروم.";
-  else line="دوس «ثبّت اللعبة». لو كروم قال مش متاح: استني ثانية وأنت متصلة بالنت وجرّب تاني، أو من قائمة كروم (التلات نقط) ← «تثبيت التطبيق».";
+  else line="دوس «ثبّت اللعبة». لو كروم قال مش متاح: استنى ثانية وأنت متصل بالنت وجرّب تاني، أو من قائمة كروم (التلات نقط) ← «تثبيت التطبيق».";
   return "<div class='card'><div class='row'><div><b>ثبّت اللعبة</b><div class='muted'>تبقى أيقونة على الشاشة وتفتح من غير المتصفح.</div></div></div>"+
     "<p class='muted' style='margin:6px 0 10px;line-height:1.9'>"+line+"</p>"+
     "<div style='display:flex;gap:8px'>"+
@@ -1992,7 +1992,7 @@ function viewPlayer(){
   var ib=document.getElementById("installBtn"); if(ib) ib.onclick=function(){
     if(isStandalone()){ toast("اللعبة متثبتة خلاص","ok"); return; }
     if(DEFERRED_INSTALL){ DEFERRED_INSTALL.prompt(); DEFERRED_INSTALL.userChoice.then(function(){ DEFERRED_INSTALL=null; viewPlayer(); }).catch(function(){}); return; }
-    toast(inAppBrowser()?"افتح اللينك في كروم الأول — التثبيت مش شغال جوه التطبيقات":"مش متاح دلوقتي — استني ثانية وأنت متصلة وجرّب تاني، أو من قائمة كروم ← تثبيت التطبيق","bad");
+    toast(inAppBrowser()?"افتح اللينك في كروم الأول — التثبيت مش شغال جوه التطبيقات":"مش متاح دلوقتي — استنى ثانية وأنت متصل وجرّب تاني، أو من قائمة كروم ← تثبيت التطبيق","bad");
   };
   var ri=document.getElementById("retryInstall"); if(ri) ri.onclick=function(){ registerSW(); toast("بنجرب تاني…","ok"); setTimeout(function(){ viewPlayer(); },1500); };
   var cb2=document.getElementById("copyLinkBtn"); if(cb2) cb2.onclick=function(){ try{ navigator.clipboard.writeText(location.origin+location.pathname); toast("اتنسخ اللينك","ok"); }catch(e){ toast("مش قادر أنسخ — اختار اللينك من العنوان","bad"); } };
