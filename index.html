@@ -1731,18 +1731,25 @@ function loadBoard(cb){
   }).catch(function(){ BOARD={board:[],my_rank:null,count:0}; if(cb)cb(); });
 }
 function accountView(p){
-  var b=BOARD||{board:[],my_rank:null,count:0,week:[],week_rank:null};
+  var b=BOARD||{board:[],my_rank:null,count:0,week:[],week_rank:null,day:[],day_rank:null};
   var weekly=(BTAB==="week"), daily=(BTAB==="day");
   var list=daily?(b.day||[]):(weekly?(b.week||[]):(b.board||[]));
-  var tabName=daily?"ترتيب النهاردة":(weekly?"ترتيب الأسبوع":"الترتيب الكلي");
+  var tabName=daily?"ترتيب النهاردة":(weekly?"ترتيب الأسبوع":"الترتيب الشهري");
+  var unit=daily?"دقيقة":(weekly?"جندي":"دفاع");
+  function metricOf(r){ return daily?Number(r.minutes||0):(weekly?Number(r.gain||0):Number(r.defense||0)); }
+  function metricTxt(r){
+    if(daily) return (r.minutes||0)+" دقيقة النهاردة";
+    if(weekly) return (r.gain||0)+" جندي الأسبوع ده";
+    return "دفاع "+egp(r.defense||0);
+  }
   var gapLine="";
   (function(){
     var idx=-1,i;
     for(i=0;i<list.length;i++){ if(list[i].me){ idx=i; break; } }
     if(idx>0){
-      var above=list[idx-1], me=list[idx];
-      var d=(above.minutes||0)-(me.minutes||0);
-      gapLine="<div class='gap'>فاضل "+(d>0?d:0)+" دقيقة عشان تعدّي "+esc(above.name)+" في "+tabName+"</div>";
+      var above=list[idx-1], me2=list[idx];
+      var d=metricOf(above)-metricOf(me2);
+      gapLine="<div class='gap'>فاضل "+(d>0?d:0)+" "+unit+" عشان تعدّي "+esc(above.name)+" في "+tabName+"</div>";
     } else if(idx===0 && list.length>1){
       gapLine="<div class='gap'>إنت الأول في "+tabName+" دلوقتي.</div>";
     }
@@ -1752,29 +1759,35 @@ function accountView(p){
     krow("الاسم",esc(p.name))+
     krow("كود الدعوة","<span style='letter-spacing:2px'>"+esc(STATE.code||"—")+"</span>")+
     "</div>"+
-    "<div class='grid2' style='margin:8px 0 4px'>"+
-      "<div class='stat'><b>"+(b.my_rank?"#"+b.my_rank:"—")+"</b><span>ترتيبك الكلي"+(b.count?" من "+b.count:"")+"</span></div>"+
+    "<div class='grid3' style='margin:8px 0 4px'>"+
       "<div class='stat'><b>"+(b.day_rank?"#"+b.day_rank:"—")+"</b><span>ترتيبك النهاردة</span></div>"+
       "<div class='stat'><b>"+(b.week_rank?"#"+b.week_rank:"—")+"</b><span>ترتيبك الأسبوعي</span></div>"+
+      "<div class='stat'><b>"+(b.my_rank?"#"+b.my_rank:"—")+"</b><span>ترتيبك الشهري</span></div>"+
     "</div>"+gapLine+
     "<div class='card' style='margin-top:8px'>"+
     krow("الجنود",p.soldiers)+
     krow("قوة الدفاع",egp(p.defense))+
     krow("إجمالي المذاكرة",p.total_minutes+" دقيقة")+"</div>";
 
+  var subLine=daily?"بيتحسب بدقايق المذاكرة النهاردة (بتوقيت القاهرة)."
+    :(weekly?("بيتحسب بالجنود اللي جمعتها الأسبوع ده (شراء وأسرى). الأسبوع ٧ أيام: من يوم "+(b.week_from||1)+" لحد يوم "+(b.week_to||7)+"."+((b.week_no&&b.week_no>1)?(" إنت في الأسبوع "+b.week_no+"."):""))
+    :"بيتحسب بقوة الدفاع الحالية (جنود + سلاح + سور + أبراج + مستشفيات).");
+
   h+="<div class='card'><div class='row'><h3 style='margin:0'>الترتيب</h3><span class='muted'>"+list.length+" لاعب</span></div>"+
     "<div style='display:flex;gap:6px'>"+
-      "<button class='"+((!weekly&&!daily)?"dark":"buy")+"' style='width:auto;padding:6px 12px;font-size:12px' data-btab='all'>الكلي</button>"+
-      "<button class='"+(daily?"dark":"buy")+"' style='width:auto;padding:6px 12px;font-size:12px' data-btab='day'>النهاردة</button>"+
-      "<button class='"+(weekly?"dark":"buy")+"' style='width:auto;padding:6px 12px;font-size:12px' data-btab='week'>الأسبوعي</button>"+
-    "</div></div>";
+      "<button class='"+(daily?"dark":"buy")+"' style='width:auto;padding:6px 12px;font-size:12px' data-btab='day'>يومي</button>"+
+      "<button class='"+(weekly?"dark":"buy")+"' style='width:auto;padding:6px 12px;font-size:12px' data-btab='week'>أسبوعي</button>"+
+      "<button class='"+((!weekly&&!daily)?"dark":"buy")+"' style='width:auto;padding:6px 12px;font-size:12px' data-btab='all'>شهري</button>"+
+    "</div>"+
+    "<div class='muted' style='margin-top:8px;font-size:12px;line-height:1.7'>"+subLine+"</div></div>";
   if(!list.length) h+="<p class='muted' style='margin-top:8px'>لسه محدش دخل غيرك.</p>";
   else if(daily&&!list.some(function(r){return (r.minutes||0)>0;})) h+="<p class='muted' style='margin-top:8px'>لسه محدش سجّل مذاكرة النهاردة — كن أول واحد.</p>";
+  else if(weekly&&!list.some(function(r){return (r.gain||0)>0;})) h+="<p class='muted' style='margin-top:8px'>لسه محدش جمع جنود الأسبوع ده — ابدأ من تاب الجيش.</p>";
   list.forEach(function(r){
     var medal=r.rank===1?"\uD83E\uDD47":r.rank===2?"\uD83E\uDD48":r.rank===3?"\uD83E\uDD49":(r.rank+".");
     h+="<div class='krow' style='"+(r.me?"background:#fff7e0;border-radius:10px;padding:8px 6px":"")+"'>"+
       "<span>"+medal+" "+esc(r.name)+(r.me?" (انت)":"")+"</span>"+
-      "<b>"+(daily?(r.minutes+" دقيقة النهاردة"):(weekly?(r.minutes+" دقيقة هذا الأسبوع"):(r.soldiers+" جندي · "+r.minutes+" د")))+"</b></div>";
+      "<b>"+metricTxt(r)+"</b></div>";
   });
   h+="</div>";
   var ab=(b.absent||[]);
