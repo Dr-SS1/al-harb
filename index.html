@@ -1736,10 +1736,10 @@ function accountView(p){
   var list=daily?(b.day||[]):(weekly?(b.week||[]):(b.board||[]));
   var tabName=daily?"ترتيب النهاردة":(weekly?"ترتيب الأسبوع":"الترتيب الشهري");
   var unit=daily?"دقيقة":(weekly?"جندي":"دفاع");
-  function metricOf(r){ return daily?Number(r.minutes||0):(weekly?Number(r.gain||0):Number(r.defense||0)); }
+  function metricOf(r){ return daily?Number(r.minutes||0):(weekly?Number(r.soldiers||0):Number(r.defense||0)); }
   function metricTxt(r){
     if(daily) return (r.minutes||0)+" دقيقة النهاردة";
-    if(weekly) return (r.gain||0)+" جندي الأسبوع ده";
+    if(weekly) return (r.soldiers||0)+" جندي معاها";
     return "دفاع "+egp(r.defense||0);
   }
   var gapLine="";
@@ -1770,7 +1770,7 @@ function accountView(p){
     krow("إجمالي المذاكرة",p.total_minutes+" دقيقة")+"</div>";
 
   var subLine=daily?"بيتحسب بدقايق المذاكرة النهاردة (بتوقيت القاهرة)."
-    :(weekly?("بيتحسب بالجنود اللي جمعتها الأسبوع ده (شراء وأسرى). الأسبوع ٧ أيام: من يوم "+(b.week_from||1)+" لحد يوم "+(b.week_to||7)+"."+((b.week_no&&b.week_no>1)?(" إنت في الأسبوع "+b.week_no+"."):""))
+    :(weekly?"بيتحسب بإجمالي الجنود اللي معاها دلوقتي."
     :"بيتحسب بقوة الدفاع الحالية (جنود + سلاح + سور + أبراج + مستشفيات).");
 
   h+="<div class='card'><div class='row'><h3 style='margin:0'>الترتيب</h3><span class='muted'>"+list.length+" لاعب</span></div>"+
@@ -1782,7 +1782,6 @@ function accountView(p){
     "<div class='muted' style='margin-top:8px;font-size:12px;line-height:1.7'>"+subLine+"</div></div>";
   if(!list.length) h+="<p class='muted' style='margin-top:8px'>لسه محدش دخل غيرك.</p>";
   else if(daily&&!list.some(function(r){return (r.minutes||0)>0;})) h+="<p class='muted' style='margin-top:8px'>لسه محدش سجّل مذاكرة النهاردة — كن أول واحد.</p>";
-  else if(weekly&&!list.some(function(r){return (r.gain||0)>0;})) h+="<p class='muted' style='margin-top:8px'>لسه محدش جمع جنود الأسبوع ده — ابدأ من تاب الجيش.</p>";
   list.forEach(function(r){
     var medal=r.rank===1?"\uD83E\uDD47":r.rank===2?"\uD83E\uDD48":r.rank===3?"\uD83E\uDD49":(r.rank+".");
     h+="<div class='krow' style='"+(r.me?"background:#fff7e0;border-radius:10px;padding:8px 6px":"")+"'>"+
